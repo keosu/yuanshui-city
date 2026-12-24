@@ -1,0 +1,11 @@
+*{box-sizing:border-box;margin:0}body{overflow:hidden;background:#10181c;color:#f6f1e6;font:15px/1.5 "Microsoft YaHei",sans-serif;user-select:none}canvas{display:block}
+#hud>*{position:absolute;text-shadow:0 1px 3px #000a}#hud{position:fixed;inset:0;pointer-events:none}
+#tl{left:26px;top:20px;display:grid}#place{font:bold 26px STKaiti,KaiTi,serif;color:#ffd9df}#road{font-size:15px}#clock{font-style:normal;opacity:.8;font-variant-numeric:tabular-nums}
+#mini{right:22px;top:20px;border-radius:50%;border:3px solid #f0a9bb;box-shadow:0 4px 18px #0007}#speed{right:30px;bottom:26px;font-size:15px;display:none}#speed b{font-size:44px;font-weight:600;font-variant-numeric:tabular-nums}
+#mission{right:22px;top:258px;width:220px;background:#12242acc;border-left:3px solid #f0a9bb;padding:10px 12px;display:none;font-size:14px}#mission b{display:block;color:#ffd9df;font-size:16px}
+#prompt{left:50%;bottom:90px;transform:translateX(-50%);background:#12242acc;padding:7px 16px;border-radius:18px;display:none}#toast{left:50%;top:17%;transform:translateX(-50%);font:bold 27px STKaiti,KaiTi,serif;text-align:center;opacity:0;transition:opacity .4s;white-space:pre-line}
+#osm{left:8px;bottom:5px;font-size:11px;opacity:.6}#fps{left:26px;bottom:26px;font-size:12px;opacity:.7}
+#mapv{position:fixed;inset:0;background:#dfe5e2;display:none}#mapv p{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#233;background:#fffb;padding:4px 14px;border-radius:14px}
+#menu,#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:linear-gradient(#0d2128aa,#0d2128e8)}#menu h1,#loading h1{font:bold 74px STKaiti,KaiTi,serif;letter-spacing:.1em;color:#ffdfe5}#menu h2{font-weight:400;font-size:18px;opacity:.85}
+#menu p{opacity:.8;font-size:14px;line-height:1.9}button{background:#12343b;color:#f6f1e6;border:1px solid #f0a9bb88;border-radius:6px;padding:6px 13px;margin:3px;font:inherit;cursor:pointer}button:hover,button.on{background:#c9647f}#go{font-size:20px;padding:11px 44px}#tp{max-width:760px}
+#loading{background:#10252c;z-index:9;transition:opacity .6s}#loading.done{opacity:0;pointer-events:none}

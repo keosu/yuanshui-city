@@ -1,0 +1,4 @@
+// 把多张截图拼成一张总览：node tools/sheet.mjs 输出名 图1 图2 ...
+import puppeteer from 'puppeteer-core'; import { readFileSync } from 'node:fs';
+const [out, ...n] = process.argv.slice(2), b = await puppeteer.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, defaultViewport: { width: 1560, height: Math.ceil(n.length / 2) * 440 } }), p = await b.newPage();
+await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000;font:bold 15px sans-serif;color:#ff0">${n.map(f => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/jpeg;base64,${readFileSync(`shots/${f}.jpg`).toString('base64')}"><span style="position:absolute;left:6px;bottom:3px">${f}</span></div>`).join('')}`); await p.screenshot({ path: `shots/${out}.jpg`, type: 'jpeg', quality: 80 }); await b.close();
