@@ -7,6 +7,7 @@ const P = (id, name, la, lo, r, rot = 0, approx = false) => { const [x, z] = ll(
 export const PLACES = [
   P('station', '常德站', 29.07407, 111.68934, 0, -0.228),
   P('yizhong', '常德市一中', 29.0374, 111.6930, 0, Math.PI / 2),
+  X('campus', '市一中校园', 214, 232, 0),
   P('bridge1', '沅水大桥', 29.0236, 111.6973, 0),
   P('bridge3', '桃花源大桥', 29.0233, 111.6535, 0),
   P('shiqiang', '常德诗墙', 29.0262, 111.6944, 0),

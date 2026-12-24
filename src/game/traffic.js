@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { vehicleGeo, trimMat } from './vehicle.js';
+import { vehicleGeo, trimMat, roll } from './vehicle.js';
 import { SPEC, glassMat } from './models.js';
 import { hitStatic, hitPair, pushOut } from './phys.js';
 import { signalState } from '../world/street.js';
@@ -9,7 +9,7 @@ const R = Math.random, pick = a => a[R() * a.length | 0], ang = a => Math.atan2(
 export class Traffic {
   constructor(scene, w, people) {
     this.w = w; this.H = people; this.a = []; this.M = new THREE.Matrix4(); this.E = new THREE.Euler(0, 0, 0, 'YXZ'); this.Q = new THREE.Quaternion(); this.V = new THREE.Vector3(); this.O = new THREE.Vector3(1, 1, 1);
-    const pm = new THREE.MeshStandardMaterial({ roughness: .26, metalness: .35, side: 2 }); this.kinds = [['sedan', 11], ['suv', 6], ['taxi', 5], ['van', 3], ['truck', 2], ['bus', 2], ['super', 2], ['scooter', 9]].map(([t, n]) => { const g = vehicleGeo(t), p = new THREE.InstancedMesh(g.paint, pm, n), q = new THREE.InstancedMesh(g.crew, trimMat(), n), u = g.glass ? new THREE.InstancedMesh(g.glass, glassMat(), n) : null; for (const m of [p, q, u]) { if (!m) continue; m.frustumCulled = false; m.castShadow = m !== u; m.receiveShadow = true; scene.add(m); } if (u) { u.instanceMatrix = p.instanceMatrix; u.renderOrder = 2; } for (let i = 0; i < n; i++) this.a.push({ t, i, p, q, bk: t === 'scooter', S: SPEC[t], m: SPEC[t].m, on: false, vx: 0, vz: 0, om: 0, y: 0 }); return [p, q]; });
+    const pm = new THREE.MeshStandardMaterial({ roughness: .26, metalness: .35, side: 2 }); this.kinds = [['sedan', 11], ['suv', 6], ['taxi', 5], ['van', 3], ['truck', 2], ['bus', 2], ['super', 2], ['scooter', 9]].map(([t, n]) => { const g = vehicleGeo(t), p = new THREE.InstancedMesh(g.paint, pm, n), q = new THREE.InstancedMesh(g.crew, trimMat(), n), nw = g.wheels.length, wm = new THREE.InstancedMesh(g.wheel, trimMat(), n * nw), u = g.glass ? new THREE.InstancedMesh(g.glass, glassMat(), n) : null; for (const m of [p, q, wm, u]) { if (!m) continue; m.frustumCulled = false; m.castShadow = m === p || m === q; m.receiveShadow = true; scene.add(m); } if (u) { u.instanceMatrix = p.instanceMatrix; u.renderOrder = 2; } for (let i = 0; i < n; i++) this.a.push({ t, i, p, q, wm, W: g.wheels, sp: 0, ws: 0, bk: t === 'scooter', S: SPEC[t], m: SPEC[t].m, on: false, vx: 0, vz: 0, om: 0, y: 0 }); return [p, q, wm]; }); this.WM = new THREE.Matrix4(); this.WE = new THREE.Euler(0, 0, 0, 'YXZ'); this.WQ = new THREE.Quaternion(); this.WV = new THREE.Vector3();
   }
   edge(f, r0, r1, c) { for (let k = 0; k < 24; k++) { const a = R() * 6.283, d = r0 + R() * (r1 - r0), e = this.w.seg.at(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d).filter(e => c(e.r)); if (e.length) return pick(e); } return null; }
   off(c, r) { if (c.bk) return r.w / 2 - .42; const n = Math.max(1, Math.round((r.w - .6) / 3.5)); if (r.one) { const k = R() * n | 0; return -r.w / 2 + (k + .5) * r.w / n; } const h = Math.max(1, n >> 1), k = R() * h | 0; return r.w < 6.5 ? r.w / 4 : (k + .5) * (r.w / 2) / h; }
@@ -23,7 +23,7 @@ export class Traffic {
   }
   update(dt, f, pl, first) {
     let budget = first ? 99 : 1; const act = this.a.filter(c => c.on); for (const c of this.a) {
-      if (!c.on) { if (budget-- > 0) this.spawn(c, f, first ? 25 : 140, 270); if (!c.on) { this.M.makeScale(0, 0, 0); c.p.setMatrixAt(c.i, this.M); c.q.setMatrixAt(c.i, this.M); } continue; }
+      if (!c.on) { if (budget-- > 0) this.spawn(c, f, first ? 25 : 140, 270); if (!c.on) { this.M.makeScale(0, 0, 0); c.p.setMatrixAt(c.i, this.M); c.q.setMatrixAt(c.i, this.M); for (let k = 0; k < c.W.length; k++) c.wm.setMatrixAt(c.i * c.W.length + k, this.M); } continue; }
       const far = Math.hypot(c.x - f.x, c.z - f.z); if (far > 330) { c.on = false; continue; }
       const { A, B } = c, l = Math.hypot(B.x - A.x, B.z - A.z) || .01, ux = (B.x - A.x) / l, uz = (B.z - A.z) / l, s = (c.x - A.x) * ux + (c.z - A.z) * uz, left = l - s;
       if (c.dyn) { // 被撞后按惯性滑行，停稳后重新上路
@@ -35,14 +35,16 @@ export class Traffic {
         if (c.st < 6) for (const q of pl.concat(act)) { if (q === c || q.on === false) continue; const dx = q.x - c.x, dz = q.z - c.z, a = dx * hx + dz * hz; if (a < 0 || a > 12 + c.v * 1.7 || Math.abs((q.y || 0) - c.y) > 3) continue; const al = q.S ? Math.abs(Math.sin(q.h - c.h)) : 0, hl = q.S ? q.S.L / 2 * (1 - al) + q.S.W / 2 * al : .3, hw = q.S ? q.S.W / 2 * (1 - al) + q.S.L / 2 * al : .4, g = a - c.S.L / 2 - hl; if (Math.abs(dz * hx - dx * hz) < c.S.W / 2 + hw + (c.bk || q.bk ? .04 : .3)) { vt = Math.min(vt, g < 1.6 ? 0 : (g - 1.6) * .9); bl = 1; if (q.on && q.v < .4) wait = 1; } }
         c.st = c.v < .3 && bl && !(wait && c.st < 1) ? c.st + dt : c.st > 6 && c.st < 8 ? c.st + dt : 0; const v0 = c.v; c.v = Math.max(0, c.v + Math.max(-9 * dt, Math.min(3.2 * dt, vt - c.v))); c.skip -= c.v * dt; c.x += hx * c.v * dt; c.z += hz * c.v * dt; c.vx = hx * c.v; c.vz = hz * c.v; c.pi = (c.pi || 0) + ((c.v - v0) / Math.max(dt, .001) * .0022 - (c.pi || 0)) * Math.min(1, dt * 6);
       }
-      const t = Math.max(0, Math.min(1, s / l)), y = A.y + (B.y - A.y) * t + .05; c.y += (y - c.y) * Math.min(1, dt * 8); this.put(c, l); if (c.bk) { const vv = c.dyn ? 2 : c.v; c.foot += ((vv < .4 ? 1 : 0) - c.foot) * Math.min(1, dt * 6); const w = ang(c.h - (c.h0 ?? c.h)) / Math.max(dt, .001); c.h0 = c.h; c.sr = (c.sr || 0) + (Math.max(-1, Math.min(1, w * .9)) - (c.sr || 0)) * Math.min(1, dt * 5); this.H.ride(c.P, this.M, c.sr, c.foot); }
+      const t = Math.max(0, Math.min(1, s / l)), y = A.y + (B.y - A.y) * t + .05; c.y += (y - c.y) * Math.min(1, dt * 8); this.put(c, l, dt); if (c.bk) { const vv = c.dyn ? 2 : c.v; c.foot += ((vv < .4 ? 1 : 0) - c.foot) * Math.min(1, dt * 6); const w = ang(c.h - (c.h0 ?? c.h)) / Math.max(dt, .001); c.h0 = c.h; c.sr = (c.sr || 0) + (Math.max(-1, Math.min(1, w * .9)) - (c.sr || 0)) * Math.min(1, dt * 5); this.H.ride(c.P, this.M, c.sr, c.foot); }
     }
     for (const c of this.a) if (!c.on && c.P) { this.H.give(c.P); c.P = null; }
     // 车与车
     for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j]; if (!a.on || !b.on || Math.abs(a.x - b.x) > 9 || Math.abs(a.z - b.z) > 9) continue; const v = hitPair(a, b); if (v) for (const c of [a, b]) this.shock(c, v, 2); }
-    for (const [p, q] of this.kinds) p.instanceMatrix.needsUpdate = q.instanceMatrix.needsUpdate = true;
+    for (const [p, q, m] of this.kinds) p.instanceMatrix.needsUpdate = q.instanceMatrix.needsUpdate = m.instanceMatrix.needsUpdate = true;
   }
-  put(c, l) { this.M.compose(this.V.set(c.x, c.y, c.z), this.Q.setFromEuler(this.E.set(c.dyn ? 0 : -Math.atan2(c.B.y - c.A.y, l) - (c.pi || 0), c.h, 0)), this.O); c.p.setMatrixAt(c.i, this.M); c.q.setMatrixAt(c.i, this.M); }
+  put(c, l, dt) { this.M.compose(this.V.set(c.x, c.y, c.z), this.Q.setFromEuler(this.E.set(c.dyn ? 0 : -Math.atan2(c.B.y - c.A.y, l) - (c.pi || 0), c.h, 0)), this.O); c.p.setMatrixAt(c.i, this.M); c.q.setMatrixAt(c.i, this.M);
+    const f = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), yr = ang(c.h - (c.hw ?? c.h)) / Math.max(dt, .001); c.hw = c.h; c.sp = (c.sp + roll(c.t, f / c.S.r, dt)) % 6.2832; c.ws += (Math.max(-.55, Math.min(.55, c.dyn ? 0 : f > .4 ? Math.atan(yr * c.S.wb * 2 / f) : c.ws)) - c.ws) * Math.min(1, dt * 7);
+    c.W.forEach(([x, z], k) => { const L = x < 0; this.WM.compose(this.WV.set(x, c.S.r, z), this.WQ.setFromEuler(this.WE.set(L ? -c.sp : c.sp, (z > 0 ? c.ws : 0) + (L ? Math.PI : 0), 0)), this.O).premultiply(this.M); c.wm.setMatrixAt(c.i * c.W.length + k, this.WM); }); }
   shock(c, v, th) { if (v > th || c.dyn) { if (!c.dyn) c.hold = 2.2 + R(); c.dyn = 1; } else { c.v = Math.max(0, c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h)); c.om = 0; } }
   bump(v) { let hit = 0; for (const c of this.a) { if (!c.on) continue; const h = hitPair(v, c); if (h) { this.shock(c, h, 1.2); hit = Math.max(hit, h); } } return hit; } // 玩家的车与车流
   block(p, r) { let h = 0; for (const c of this.a) if (c.on && pushOut(p, r, c)) h = Math.max(h, Math.hypot(c.vx, c.vz) || .01); return h; } // 步行玩家与车流
