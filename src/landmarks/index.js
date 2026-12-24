@@ -4,4 +4,5 @@ import { riverside } from './riverside.js';
 import { lake } from './lake.js';
 import { tunnel } from './tunnel.js';
 import { xinxili } from './xinxili.js';
-export function buildLandmarks(w) { w.spot = {}; tunnel(w); xinxili(w); station(w); campus(w); riverside(w); lake(w); }
+import { parks } from './parks.js';
+export function buildLandmarks(w) { w.spot = {}; tunnel(w); xinxili(w); station(w); campus(w); riverside(w); lake(w); parks(w); }

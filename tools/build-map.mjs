@@ -2,7 +2,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import pc from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
-import { ll, BOUND as B, PLACES, PITS, TUNNEL, XXL } from '../src/world/places.js';
+import { ll, BOUND as B, PLACES, PITS, TUNNEL, XXL, DL_LAKE, QY, QY_POND, QY_CANAL } from '../src/world/places.js';
+import { existsSync } from 'node:fs';
+// 默认沿用上次生成的楼房、树木和路灯，只更新水面、公园等；加 --fresh 则全部重新生成
+const OUT = new URL('../public/map/map.json', import.meta.url), OLD = !process.argv.includes('--fresh') && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
 const raw = JSON.parse(readFileSync(new URL('../data/raw/changde.json', import.meta.url), 'utf8'));
 let seed = 20261224; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rr = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0], D = v => Math.round(v * 10);
@@ -38,6 +41,9 @@ const rect = [[[B.x0, B.z0], [B.x1, B.z0], [B.x1, B.z1], [B.x0, B.z1], [B.x0, B.
 const RIVER = new Set([2308817, 43789460]); const river = [], lake = [];
 for (const r of R) if (r.tags?.natural === 'water') (RIVER.has(r.id) ? river : lake).push(...relPoly(r));
 for (const w of W.values()) if (w.tags?.natural === 'water' && w.nodes[0] === w.nodes.at(-1)) (RIVER.has(w.id) ? river : lake).push([pts(w)]);
+const soft = (r, n = 2) => { let q = r; while (n--) q = q.flatMap((a, i) => { const b = q[(i + 1) % q.length]; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]; }); return [...q, q[0]]; };
+lake.push(DL_LAKE.map(r => soft(r)), [soft(QY_POND, 3)]);
+{ const c = QY_CANAL, o = s => c.map((p, i) => { const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * s, p[1] + (b[0] - a[0]) / l * s]; }); lake.push([soft([...o(8), ...o(-8).reverse()])]); }
 const riverU = pc.intersection(pc.union(...river.map(p => [p])), [rect]);
 const lakeU = pc.difference(pc.intersection(pc.union(...lake.map(p => [p])), [rect]), riverU);
 const land = pc.difference([rect], riverU, lakeU);
@@ -167,6 +173,7 @@ const areas = []; const LU = t => t.leisure === 'park' || t.leisure === 'garden'
 const schools = [];
 for (const w of W.values()) { const t = w.tags || {}, k = LU(t); if (!k || w.nodes[0] !== w.nodes.at(-1)) continue; const p = pts(w); if (Math.abs(area(p)) < 60) continue; areas.push([k, ...p.flatMap(q => [D(q[0]), D(q[1])])]); if (k === 'park' || k === 'pitch' || k === 'track') fillRing([p], 16); if (k === 'school' && !t.building && Math.abs(area(p)) > 1500 && inB(...center(p), 60)) schools.push({ name: t.name || '学校', p, id: w.id }); }
 { const [x, z] = ll(29.0386, 111.6912); disc(x, z, 88, 16); }
+areas.push(['park', ...[...QY, QY[0]].flatMap(q => [D(q[0]), D(q[1])])]); fillRing([[...QY, QY[0]]], 24);
 // ---------- 真实轮廓建筑 ----------
 const SKIP = new Set([277720657, 1499827816]); // 单独建模
 const blds = [];
@@ -262,6 +269,11 @@ for (const a of areas) if (a[0] === 'park' || a[0] === 'school') { const r = [];
 
 const plats = [...W.values()].filter(w => w.tags?.railway === 'platform').map(w => pts(w).flatMap(q => [D(q[0]), D(q[1])]));
 const landG = pc.difference(land, ...cuts.map(c => [[...c, c[0]]]), ...PITS.map(q => { const r = rectP(q); return [[...r, r[0]]]; }));
+const NEWP = [QY, DL_LAKE[0]], inNew = (x, z) => NEWP.some(r => inRing(x, z, r));
+if (OLD) { // 旧布点中落进新水面和新公园的去掉，公园里另外补树
+  gen.length = trees.length = lamps.length = 0; for (let i = 0; i < OLD.gen.length; i += 8) if (!inNew(OLD.gen[i] / 10, OLD.gen[i + 1] / 10)) gen.push(...OLD.gen.slice(i, i + 8)); for (let i = 0; i < OLD.trees.length; i += 3) if (!inNew(OLD.trees[i] / 10, OLD.trees[i + 1] / 10) && !(at(OLD.trees[i] / 10, OLD.trees[i + 1] / 10) & 2)) trees.push(...OLD.trees.slice(i, i + 3)); lamps.push(...OLD.lamps); outSchools.splice(0, outSchools.length, ...OLD.schools); blds.splice(0, blds.length, ...OLD.blds); names.splice(0, names.length, ...OLD.names);
+}
+{ const PK = [...W.values()].filter(w => [975140517, 733467155, 975140519].includes(w.id)).map(pts); for (const [r, k] of [[QY, 6200], ...PK.map(r => [r, 0])]) { const xs = r.map(p => p[0]), zs = r.map(p => p[1]), n = k || Math.abs(area(r)) / 85; for (let i = 0; i < n; i++) { const x = rr(Math.min(...xs), Math.max(...xs)), z = rr(Math.min(...zs), Math.max(...zs)); if (inRing(x, z, r) && !(at(x, z) & 7)) trees.push(D(x), D(z), rr(8, 15) | 0); } } }
 const out = { plats, ground: tri(landG), cuts: cuts.map(c => c.flatMap(p => [D(p[0]), D(p[1])])), river: tri(riverU), lake: tri(lakeU), banks, roads: outRoads, names, rails: outRails, areas, blds, gen, schools: outSchools, trees, lamps, bank: bankLine.flatMap(p => [D(p[0]), D(p[1])]) };
 const js = JSON.stringify(out); writeFileSync(new URL('../public/map/map.json', import.meta.url), js);
 // ---------- 自检 ----------
