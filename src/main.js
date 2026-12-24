@@ -12,7 +12,7 @@ const Q = new URLSearchParams(location.search), $ = s => document.querySelector(
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .3, 9500);
 const QUAL = { low: [.75, 1300, 1024], mid: [1, 2000, 2048], high: [1.5, 3000, 2048] };
-const TIPS = ['按 M 打开地图，点任何地方都能传送过去。', '按 N 换电台，按 J 切到下一首。', '超跑在车库里，极速接近 220 km/h，记得提前刹车。', '沅江隧道里会自动亮起车灯。', '车撞坏了，下车按 V 换一辆新的。', '按住 T 可以快进时间，看看夜里的河街。', '地图上的道路按 OpenStreetMap 的真实数据修建。'];
+const TIPS = ['按 M 打开地图，点任何地方都能传送过去。', '按 N 换电台，按 J 切到下一首。', '超跑在车库里，极速接近 220 km/h，记得提前刹车。', '沅江隧道里会自动亮起车灯。', '车撞坏了，下车按 V 换一辆新的。', '按住 T 可以快进时间，看看夜里的河街。', '按 K 换天气，下雪的武陵阁值得看一眼。', '按 P 举起相机，八处地标都能打卡。', '菜单里可以换主角，十个人任你选。', '市一中的校门开着，可以走进去逛。', '雨天路滑，刹车要早一点。', '地图上的道路按 OpenStreetMap 的真实数据修建。'];
 { let i = Math.random() * TIPS.length | 0; const e = $('#tip'), f = () => { e.textContent = TIPS[i++ % TIPS.length]; if (!$('#loading').classList.contains('done')) setTimeout(f, 3600); }; f(); }
 async function boot() {
   await say('读取常德地图'); const [map, clips] = await Promise.all([...['map/map.json', 'people/clips.json'].map(async u => (await fetch(asset(u))).json()), preload()]);
