@@ -19,7 +19,8 @@ npm run dev
 | V、B | 叫一辆共享车、换车型（轿车、出租车、越野车、面包车、轻卡、超跑、电动车） |
 | M | 地图：搜索、导航、传送到任意地点 |
 | E、X | 接任务、放弃任务 |
-| T、H、R、Esc | 按住快进时间、喇叭、回到路上、菜单（画质、时间、车漆、音量） |
+| N、J | 换电台、下一首 |
+| T、H、R、Esc | 按住快进时间、喇叭、回到路上、菜单（任务、车库、电台、设置） |
 
 ## 任务
 - 早粉快跑：老西门附近出发，送到市一中、步行街、武陵阁
@@ -38,10 +39,11 @@ npm run dev
 - `node tools/fetch-osm.mjs` 下载地图原始数据（有缓存，`--force` 重下）；`npm run map` 重新生成地图
 - `node tools/fetch-people.mjs` 下载人物原始模型，`node tools/build-people.mjs` 换脸、压缩成网页用的文件
 - `node tools/build-car.mjs` 处理超跑模型（原文件 `CarConcept.glb` 放在 `data/raw/car/`）
+- `node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs` 拍载入图和任务图
 - 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`perf.mjs mid` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
 
 ## 数据与素材
-地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。超跑改自 Khronos 的 [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)（CC BY 4.0，已去除标志并简化，说明在 `public/models/LICENSE.txt`）。其余车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。
+地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。超跑改自 Khronos 的 [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)（CC BY 4.0，已去除标志并简化，说明在 `public/models/LICENSE.txt`）。背景音乐由 Kevin MacLeod（[incompetech.com](https://incompetech.com)）创作，以 [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) 许可使用，已转为 AAC（曲目见 `public/music/LICENSE.txt`）。标题字体为 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng)（SIL OFL 1.1，已裁剪字符，许可见 `src/ui/OFL.txt`）。其余车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。
 `public/map/map.json` 由 OpenStreetMap 数据加工而来，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
 
 ## 发布

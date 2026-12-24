@@ -1,0 +1,5 @@
+<!doctype html><script type="module">
+import { Input, UrlSource, Output, Mp4OutputFormat, BufferTarget, Conversion, ALL_FORMATS, canEncodeAudio } from '/node_modules/mediabunny/dist/modules/src/index.js';
+window.conv = async u => { const input = new Input({ source: new UrlSource(u), formats: ALL_FORMATS }), output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() }); const c = await Conversion.init({ input, output, video: { discard: true }, audio: { codec: 'aac', bitrate: 128000, sampleRate: 44100, numberOfChannels: 2 }, tags: {} }); if (!c.isValid) throw Error('丢弃：' + c.discardedTracks.map(t => t.track.type + ' ' + t.reason).join('；')); await c.execute(); const b = new Uint8Array(output.target.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+window.ready = await canEncodeAudio('aac') ? 1 : 2;
+</script>
