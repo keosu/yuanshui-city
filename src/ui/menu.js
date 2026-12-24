@@ -4,6 +4,8 @@ import { KINDS } from '../game/game.js';
 import { SPEC } from '../game/models.js';
 import { STATIONS } from '../game/music.js';
 import { HEROES } from '../game/heroes.js';
+import { SPOTS } from '../game/photo.js';
+import { grade } from '../game/traps.js';
 import { asset } from '../asset.js';
 const top = S => S.acc / (S.acc / S.vmax + .045), $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], COLORS = ['#8c1526', '#b01018', '#c56a2c', '#e8c25a', '#1f6f5c', '#33526b', '#1b3f8f', '#e9eaeb', '#8d9399', '#17191c'], hm = h => `${String(h | 0).padStart(2, '0')}:${String(h % 1 * 60 | 0).padStart(2, '0')}`;
 export const stars = n => `<span class="st" title="${n} 星">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -17,7 +19,7 @@ export class Menu {
     let d = null; const G = g.garage; addEventListener('pointerdown', e => { if (G.on && !e.target.closest('button,aside')) { d = [e.clientX, e.clientY]; G.drag = 1; } }); addEventListener('pointermove', e => { if (!d) return; const x = e.clientX - d[0]; G.a -= x * .006; G.va = -x * .1; G.e = Math.max(.04, Math.min(.7, G.e + (e.clientY - d[1]) * .004)); d = [e.clientX, e.clientY]; }); addEventListener('pointerup', () => { d = null; G.drag = 0; });
     $('#stations').innerHTML = STATIONS.map((s, i) => `<article data-i="${i}"><h3>${s.name}</h3><p>${s.tag}</p><ol>${s.list.map((t, j) => `<li><button data-j="${j}">${t[1]}</button></li>`).join('')}</ol></article>`).join(''); $('#stations').onclick = e => { const a = e.target.closest('article'); if (a) { g.music.tune(+a.dataset.i, +(e.target.dataset.j ?? 0)); } }; for (const b of $$('[data-m]')) b.onclick = () => ({ prev: () => g.music.next(-1), next: () => g.music.next(), off: () => g.music.tune(-1) })[b.dataset.m]();
     g.music.cb.push(n => { this.radio(); const e = $('#np'); e.querySelector('b').textContent = n ? n.title : '收音机已关闭'; e.querySelector('span').textContent = n ? n.station + (g.music.bad ? ' · 这首没有加载成功' : '') : '按 N 重新打开'; e.classList.toggle('off', !n); e.classList.add('on'); clearTimeout(this.nt); this.nt = setTimeout(() => e.classList.remove('on'), 5200); });
-    $('#tasks').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { ui('ok'); this.task(b.dataset.id); } };
+    $('#tasks').onclick = e => { const b = e.target.closest('[data-id],[data-go],[data-tr]'); if (!b) return; ui('ok'); if (b.dataset.id) return this.task(b.dataset.id); g.start(); g.lock(); if (b.dataset.tr) return g.traps.go(b.dataset.tr); g.teleport(b.dataset.go); g.photo.start(); }; this.sub = 'm'; for (const b of $$('#tsub button')) b.onclick = () => { ui('move'); this.sub = b.dataset.v; this.tasks(); };
   }
   state(s) { document.body.dataset.s = s; }
   title() { this.state('title'); this.g.title.side = .1; this.g.title.lay(); }
@@ -25,8 +27,12 @@ export class Menu {
   hide() { this.tab(null); this.state('play'); document.activeElement?.blur(); }
   tab(t) { const g = this.g; this.cur = t; document.body.dataset.p = t || ''; for (const p of $$('.page')) p.classList.toggle('on', p.id === 'p-' + t); for (const b of $$('#nav button')) b.classList.toggle('on', !!t && b.dataset.t === t); if (t === 'garage') g.garage.show(g.car.type); else if (t === 'hero') g.garage.hero(g.hero); else g.garage.hide(); if (t === 'task') this.tasks(); this.sync(); }
   // 直接到任务起点并坐进车里
-  task(id) { const g = this.g, m = g.missions, d = m.def.find(q => q.id === id); if (m.cur) m.end(false, '换了一个任务', 1); g.start(); g.lock(); if (g.driving) g.exit(true); g.warpTo(d.at.x, d.at.z); m.start(d); const c = g.car; if (c) { Object.assign(g.p, { x: c.x, z: c.z, y: c.y, h: c.h }); g.yaw = c.h; g.enter(); } }
-  tasks() { const m = this.g.missions; $('#tasks').innerHTML = m.def.map(d => `<article><img src="${asset('ui/m_' + d.id + '.jpg')}" alt=""><h3>${d.name}</h3><p>${d.tip}</p><dl><dt>起点</dt><dd>${d.from}</dd><dt>最高分</dt><dd>${m.best[d.id] ? m.best[d.id] + ' ' + stars(m.star[d.id] || 1) : '还没有纪录'}</dd></dl><button data-id="${d.id}">开始任务</button></article>`).join(''); }
+  task(id) { const g = this.g, m = g.missions, d = m.def.find(q => q.id === id); if (m.cur) m.end(false, '换了一个任务', 1); g.start(); g.lock(); if (g.driving) g.exit(true); g.warpTo(d.at.x, d.at.z); m.start(d); const c = g.car; if (d.tag === 'swim') { g.yaw = g.p.h = 0; } else if (c && d.tag !== 'photo') { Object.assign(g.p, { x: c.x, z: c.z, y: c.y, h: c.h }); g.yaw = c.h; g.enter(); } }
+  tasks() {
+    const g = this.g, m = g.missions, A = g.photo.album, B = g.traps.best, v = this.sub; for (const b of $$('#tsub button')) b.classList.toggle('on', b.dataset.v === v); $('#tasks').className = v; $('#tasks').innerHTML = v === 'm' ? m.def.map(d => `<article><img src="${asset('ui/m_' + d.id + '.jpg')}" alt=""><h3>${d.name}</h3><p>${d.from}出发，${d.tip}</p><footer><span>${m.best[d.id] ? `最高 ${m.best[d.id]} ${stars(m.star[d.id] || 1)}` : '还没有纪录'}</span><button data-id="${d.id}">开始</button></footer></article>`).join('')
+      : v === 'a' ? SPOTS.map(s => { const o = A[s.id]; return `<article>${o ? `<img src="${o.img}" alt="${s.name}">` : `<div class="no">${s.say}</div>`}<h3>${s.name}</h3><footer><span>${o ? `${o.s} 分 ${stars(o.st)}` : '还没拍'}</span>${o ? `<a href="${o.img}" download="常德_${s.name}.jpg">保存</a>` : ''}<button data-go="${s.id}">${o ? '重拍' : '去拍'}</button></footer></article>`; }).join('')
+      : g.traps.a.map(t => `<div class="row"><b>${t.name}</b><strong>${B[t.id] || '--'}<small> km/h</small></strong>${stars(grade(B[t.id] || 0))}<button data-tr="${t.id}">去测速</button></div>`).join('') + '<small>开车经过测速杆就会记成绩：80 一星，130 两星，175 三星。现实中请遵守限速。</small>';
+  }
   radio() { const m = this.g.music; for (const a of $$('#stations article')) { const on = +a.dataset.i === m.st; a.classList.toggle('on', on); a.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', on && j === m.tr)); } $('[data-m=off]').classList.toggle('on', m.st < 0); }
   sync() {
     { const i = this.pickHero ?? this.g.hero ?? 0; for (const b of $$('#heroes button')) b.classList.toggle('on', +b.dataset.i === i); $('#hname').textContent = HEROES[i].name; }

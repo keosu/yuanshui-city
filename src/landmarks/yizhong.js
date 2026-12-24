@@ -65,7 +65,7 @@ function gate(w, k, G) {
   for (let i = 0; i < 9; i++) { k.box('metal', 3.05 - i * .16, .12, -1.6 - i * .02, .06, 1.35, .6, { c: 0xc8ccd0 }); } k.box('metal', 1.55, .05, -1.75, .5, 1.5, .8, { c: 0xe8eaec }); k.box('solid', 1.55, .9, -1.34, .4, .3, .03, { c: 0xc8322a }); k.solid(2.4, -1.7, 2, .8, 0, 1.5);
   for (const x of [-6.7, -5.5, 5.5, 6.7]) { k.box('metal', x, 0, -1.7, .22, 1.05, 1.1, { c: 0xb9c0c4, col: 1 }); k.box('glow', x, 1.05, -1.4, .18, .05, .3, { c: 0x40c878 }); }
   k.box('white', -10.5, 0, -5, 3.6, 3, 3.6, { col: 1, c: WH }); k.box('glass', -10.5, 1.1, -3.18, 3, 1.3, .08); k.box('glass', -8.68, 1.1, -5, .08, 1.3, 2.6); k.box('solid', -10.5, 3, -5, 4.4, .25, 4.4, { c: 0xb4513a }); k.text('门卫室', -10.5, 2.66, -3.12, 0, .42, { color: '#24435c', px: 64 });
-  k.box('stone', 0, 0, 3.2, 20, .06, .5, { c: 0x9a968c }); for (const s of [-1, 1]) for (const [x, z] of [[13.4, 2.4], [17.8, 2.4], [22, 2.4]]) k.pine(s * x, z, .42, x + s); w.clear.push([...k.at(0, 8), 18], [...k.at(0, -6), 9]); { const [x, z] = k.at(3, 23); w.spot.yizhong = { x, z, y: 0, h: G[2] + PI + .1, pit: -.12 }; } k.done(1900);
+  k.box('stone', 0, 0, 3.2, 20, .06, .5, { c: 0x9a968c }); for (const s of [-1, 1]) for (const [x, z] of [[13.4, 2.4], [17.8, 2.4], [22, 2.4]]) k.pine(s * x, z, .42, x + s); w.clear.push([...k.at(0, 8), 18], [...k.at(0, -6), 9]); w.gate = k.at(0, 0); { const [x, z] = k.at(3, 23); w.spot.yizhong = { x, z, y: 0, h: G[2] + PI + .1, pit: -.12 }; } k.done(1900);
   { const [x, z] = k.at(0, 12); for (const a of [0, 1]) w.paint(...k.at(0, 4 + a * 10), 12); w.paint(x, z, 14); for (let i = 0; i < 4; i++) w.paint(...k.at(0, -6 - i * 8), 9); }
 }
 // 校园环境：校道、香樟、球场、碧池、纪念飞机、古银杏、升旗台、宣传栏

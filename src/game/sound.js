@@ -56,5 +56,7 @@ export class Sound {
   ui(k) { ({ move: () => this.pluck(880, .07), ok: () => { this.pluck(587, .2); this.pluck(880, .16, .07); }, back: () => this.pluck(440, .14) })[k]?.(); }
   chime(ok) { (ok ? [587, 740, 880, 1175] : [440, 392, 294]).forEach((f, i) => this.pluck(f, .34, i * .11)); }
   horn(v = 1) { for (const f of this.ty === 'truck' ? [196, 247] : this.ty === 'scooter' ? [620] : [392, 494]) this.tone(f, .45, .07 * v, 'square'); }
+  splash(k) { if (!this.c) return; this.env(this.spl ||= this.mk(1.1, (d, sr, n) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const t = i / sr; a += ((R() * 2 - 1) - a) * (.12 + .3 * Math.exp(-t * 7)); b += (a - b) * .02; d[i] = (a - b) * 1.9 * Math.min(1, t * 60) * Math.exp(-t * 4.6) * (1 + .5 * Math.sin(t * 60 + Math.sin(t * 23) * 3)); } }), .05 + k * .6, 1.25 - k * .4 + R() * .2); }
+  shutter() { if (!this.c) return; this.env(this.sht ||= this.mk(.22, (d, sr, n) => { for (const [at, a, k, f] of [[0, 1, 260, 2100], [.012, .5, 120, 900], [.085, .8, 240, 1700], [.1, .45, 110, 700]]) for (let i = 0, o = at * sr | 0; i + o < n; i++) { const t = i / sr; d[i + o] += a * ((R() * 2 - 1) * .6 + Math.sin(TAU * f * t) * .5) * Math.exp(-t * k); } }), .5); }
   thud(v) { this.crash(cl(v * .03)); }
 }

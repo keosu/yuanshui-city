@@ -3,7 +3,7 @@ import { Kit, sign, textTex, archHole, RT, CREAM, GBR } from './kit.js';
 import { place, ll, PITS } from '../world/places.js';
 // 诗墙只刻古代诗人的短句（公有领域），版式为本作自创
 const POEMS = ['沅有芷兮澧有兰\n思公子兮未敢言\n屈原 湘夫人', '袅袅兮秋风\n洞庭波兮木叶下\n屈原 湘夫人', '自古逢秋悲寂寥\n我言秋日胜春朝\n刘禹锡 秋词', '晴空一鹤排云上\n便引诗情到碧霄\n刘禹锡 秋词', '沅水通波接武冈\n送君不觉有离伤\n王昌龄 送柴侍御', '采菊东篱下\n悠然见南山\n陶渊明 饮酒', '沧浪之水清兮\n可以濯吾缨\n渔父', '山重水复疑无路\n柳暗花明又一村\n陆游'], BEIGE = 0xffdf9e, GOLD = 0xe0a92c;
-export function riverside(w) { w.spot ||= {}; wall(w); wulingge(w); street(w); laoximen(w); cable(w); girder(w); }
+export function riverside(w) { w.spot ||= {}; wall(w); wulingge(w); street(w); laoximen(w); dive(w); cable(w); girder(w); }
 function wall(w) { // 常德诗墙：灰石勒脚、米黄石墙、黑色花岗岩诗碑，红檩蓝斗拱挑檐，墙顶白色菱形饰
   const b = w.map.bank, P = []; for (let i = 0; i < b.length; i += 2) P.push([b[i] / 10, b[i + 1] / 10 - 15]); const S = [], q0 = place('wulingge'), t0 = place('shiqiang');
   for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.round(l / 5)), a = Math.atan2(-(bz - az), bx - ax); for (let j = 0; j < m; j++) { const t = (j + .5) / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (w.roadAt(x, z, 5.5) || w.waterAt(x, z) || Math.hypot(x - q0.x, z - q0.z) < 74) continue; S.push([x, z, l / m, a + Math.PI]); } } // 朝城一侧为正面
@@ -58,6 +58,8 @@ function street(w) { // 武陵阁步行街：西口白色石拱门，欧式灯�
   k.solid(0, 0, 12.8, 5, 6, 20); k.box('stone', 0, 12.8, 0, 14.6, .7, 7.4, { c: 0xfaf5e8 }); k.box('stone', 0, 13.5, 0, 13, 2.8, 5.8, { c: C }); k.box('stone', 0, 16.3, 0, 15, .4, 7.6, { c: 0xfaf5e8 }); k.box('stone', 0, 16.7, 0, 14, .4, 6.8, { c: C }); k.box('stone', 0, 17.1, 0, 10.6, 3.2, 5, { c: C }); k.box('stone', 0, 20.3, 0, 12.2, .5, 6.4, { c: 0xfaf5e8 }); k.box('stone', 0, 20.8, 0, 9.6, .7, 4.6, { c: C }); for (const q of [-1, 1]) k.geo('stone', new THREE.TorusGeometry(1, .2, 8, 22).translate(0, 18.7, q * 2.55), 0xfaf5e8); k.done(); for (const q of [0, Math.PI]) k.text('武陵阁步行城', 0, 14.9, q ? -2.95 : 2.95, q, 1.55, { color: '#3a2a18', glow: .5 });
   w.clear.push([x, z, 34]); w.paint(x, z, 40); const [sx, sz] = k.at(5, 31); w.spot.buxing = { x: sx, z: sz, y: 0, h: Math.atan2(x - sx, z - sz) - .08, pit: -.14 }; const pl = place('buxing'); pl.x = x; pl.z = z;
 }
+// 江边下水点：栏杆缺口、台阶和警示牌，沅江游泳任务从这里开始
+function dive(w) { const k = new Kit(w, -620, 988, 0); (w.gaps ||= []).push([-620, 988, 4.4]); for (const s of [-1, 1]) k.box('stone', s * 3.6, 0, 1, .5, 1.25, .5, { c: 0xd8d2c4, col: 1 }); for (let i = 0; i < 9; i++) k.box('stone', 0, -.32 - i * .6, 2.2 + i * .98, 6, .5, 1.05, { c: i % 2 ? 0xb9b4a8 : 0xc6c1b5 }); k.box('metal', -4.6, 0, .6, .08, 2.2, .08, { c: 0x9aa2a6 }); k.text('江边水深，注意安全', -4.6, 1.95, .52, Math.PI, .32, { color: '#fff', bg: '#c8322a', px: 48, pad: .3 }); k.text('江边水深，注意安全', -4.6, 1.95, .68, 0, .32, { color: '#fff', bg: '#c8322a', px: 48, pad: .3 }); k.done(); }
 function laoximen(w) { // 老西门：护城河水街、窨子屋博物馆、现代中式商铺与清水混凝土小楼
   const c = PITS.find(p => p.id === 'canal'), k = new Kit(w, c.x, c.z, 0), L = c.hw * 2, D = c.hd, GB = 0xb9bbb8;
   const wm = new THREE.MeshStandardMaterial({ color: 0x3d5648, roughness: .07, metalness: .1, envMapIntensity: 1.4 }), m = new THREE.Mesh(new THREE.PlaneGeometry(L, D * 2).rotateX(-Math.PI / 2), wm); m.position.set(c.x, -1.35, c.z); w.scene.add(m);
