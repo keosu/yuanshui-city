@@ -12,8 +12,9 @@
 <div id="veil"></div>
 <div id="menu"><svg class="logo" role="img" aria-label="沅水之城"><use href="#logo"/></svg>
 <button id="press">点击任意处开始</button>
-<nav id="nav"><button id="go"><b data-brush>开始游戏</b></button><button data-t="task"><b data-brush>任务</b></button><button data-t="garage"><b data-brush>车库</b></button><button data-t="map"><b data-brush>地图</b></button><button data-t="radio"><b data-brush>电台</b></button><button data-t="set"><b data-brush>设置</b></button><button data-t="help"><b data-brush>操作</b></button></nav>
+<nav id="nav"><button id="go"><b data-brush>开始游戏</b></button><button data-t="task"><b data-brush>任务</b></button><button data-t="hero"><b data-brush>角色</b></button><button data-t="garage"><b data-brush>车库</b></button><button data-t="map"><b data-brush>地图</b></button><button data-t="radio"><b data-brush>电台</b></button><button data-t="set"><b data-brush>设置</b></button><button data-t="help"><b data-brush>操作</b></button></nav>
 <section class="page" id="p-task"><h2 data-brush>任务</h2><div id="tasks"></div></section>
+<section class="page" id="p-hero"><h2 data-brush>角色</h2><p id="hname" data-brush></p><div id="heroes"></div><small>拖动可以转动人物</small></section>
 <section class="page" id="p-garage"><h2 data-brush>车库</h2><p id="glock"></p><div id="kinds"></div><aside><h3 id="gname" data-brush></h3><dl id="gspec"></dl><div id="paints"></div></aside><small>拖动可以转动车身</small></section>
 <section class="page" id="p-radio"><h2 data-brush>电台</h2><div id="stations"></div><footer><button data-m="prev">上一首</button><button data-m="next">下一首</button><button data-m="off">关闭收音机</button><label>音乐音量<input id="mvol" type="range" min="0" max="1" step="0.05"></label></footer><small>音乐：Kevin MacLeod（incompetech.com），以 CC BY 4.0 许可使用，已转为 AAC 格式。</small></section>
 <section class="page" id="p-set"><h2 data-brush>设置</h2>

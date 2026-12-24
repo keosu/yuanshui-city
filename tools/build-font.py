@@ -5,7 +5,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(R, p), encoding='utf8').read()
 t = ''.join(re.findall(r"\b[PX]\('\w+', '([^']+)'", rd('src/world/places.js')))
 t += ''.join(s.get('n') or '' for s in json.loads(rd('public/map/map.json'))['schools'])
-t += ''.join(re.findall(r"name: '([^']+)'", rd('src/game/missions.js') + rd('src/game/music.js') + rd('src/game/cars.js')))
+t += ''.join(re.findall(r"name: '([^']+)'", rd('src/game/missions.js') + rd('src/game/music.js') + rd('src/game/cars.js') + rd('src/game/heroes.js')))
 t += '开始继续游戏任务车库地图电台设置操作返回沅水之城常德完成失败新纪录已放弃超时了北点击任意处请稍候收音机关闭闲逛0123456789:' + ''.join(re.findall(r'data-brush>([^<]+)<', rd('index.html')))
 u = sorted({ord(c) for c in t if ord(c) > 32})
 o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern']; o.name_IDs = ['*']

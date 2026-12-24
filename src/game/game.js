@@ -13,6 +13,7 @@ import { Music } from './music.js';
 import { Fx } from './fx.js';
 import { Title } from './title.js';
 import { Garage } from '../ui/garage.js';
+import { HEROES } from './heroes.js';
 const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const KINDS = ['sedan', 'taxi', 'suv', 'van', 'truck', 'super', 'scooter'], PAINT = { super: '#b01018', sedan: '#8c1526', taxi: '#1f6f5c', suv: '#33526b', van: '#d9dcdd', truck: '#3d6a92', scooter: '#e8c25a' };
 // 传送视角：[离地标的本地前方距离, 相机俯仰, 侧移]
@@ -24,7 +25,10 @@ export class Game {
     this.spot = new THREE.SpotLight(0xfff0d0, 0, 75, .5, .6, 1.2); this.scene.add(this.spot, this.spot.target); this.input(); this.teleport('yizhong');
   }
   // 先载入主角，其余行人随后在后台载入
-  async cast() { await this.people.load(0, 1); this.me = this.people.take(0, 1); for (let i = 1; i < AVATARS.length; i++) this.people.load(i, i === 7 || i === 9 ? 4 : 7).catch(e => console.warn('人物载入失败', AVATARS[i], e.message)); }
+  async cast() { const h = HEROES[localStorage.hero | 0] ? localStorage.hero | 0 : 0; await this.people.load(h, h ? 8 : 1); this.hero = h; this.me = this.people.take(h, 1); for (let i = 0; i < AVATARS.length; i++) if (i !== h) this.people.load(i, i ? i === 7 || i === 9 ? 5 : 7 : 1).catch(e => console.warn('人物载入失败', AVATARS[i], e.message)); }
+  get who() { return HEROES[this.hero || 0]; }
+  // 换主角：街上没有空位时，先清掉附近行人
+  async setHero(i) { const P = this.people; this.want = i; await P.load(i, i ? 7 : 1); if (this.want !== i || this.hero === i) return; let h = P.take(i, 1); if (!h) { this.clear(); this.fresh = 1; h = P.take(i, 1); } if (!h) return; if (this.me) P.give(this.me); this.me = h; this.hero = i; localStorage.hero = i; }
   input() {
     const typing = e => /INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'range';
     addEventListener('keydown', e => { if (typing(e)) { if (e.code === 'Escape') e.target.blur(); return; } if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code) && this.play) e.preventDefault(); if (e.repeat) return; this.k[e.code] = 1; this.key(e.code); }); addEventListener('keyup', e => this.k[e.code] = 0); addEventListener('blur', () => this.k = {});
@@ -34,7 +38,7 @@ export class Game {
     addEventListener('mousemove', e => { if (document.pointerLockElement !== this.dom) return; this.yaw = ang(this.yaw - e.movementX * .0023 * this.sens); this.pit = Math.max(-.3, Math.min(1.05, this.pit + e.movementY * .0019 * this.sens)); this.idle = 0; }); this.dom.addEventListener('wheel', e => { this.rig.zoom = Math.max(.65, Math.min(1.9, this.rig.zoom * (e.deltaY > 0 ? 1.08 : .93))); }, { passive: true });
   }
   lock() { if (this.play && !this.map.open) this.dom.requestPointerLock?.()?.catch?.(() => {}); }
-  start() { this.title.stop(); this.garage.hide(); this.play = true; this.hud.menu(false); this.snd.on(); this.music.on(); if (!this.hi) { this.hi = 1; this.toast('我是阿沅，欢迎来常德逛逛'); } }
+  start() { this.title.stop(); this.garage.hide(); this.play = true; this.hud.menu(false); this.snd.on(); this.music.on(); if (!this.hi) { this.hi = 1; this.toast(`我是${this.who.name}，欢迎来常德逛逛`); } }
   get pos() { return this.driving ? this.car : this.p; }
   toast(t) { this.hud?.toast(t); }
   nearRoad(x, z, c = 3, y = 0) { let b = null, bd = 1e9; const dp = y < -3; for (const r of this.world.R) { if (r.c < c || dp !== !!r.t && (dp || r.t === 1)) continue; for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], e = r.p[i + 1]; if (Math.min(Math.abs(a.x - x), Math.abs(e.x - x)) > bd + 400) continue; const dx = e.x - a.x, dz = e.z - a.z, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2)), d = Math.hypot(a.x + dx * t - x, a.z + dz * t - z); if (d < bd && Math.max(a.y, e.y) < 1) { bd = d; b = { x: a.x + dx * t, z: a.z + dz * t, y: a.y + (e.y - a.y) * t, h: Math.atan2(dx, dz), r, id: t < .5 ? a.id : e.id, ia: a.id, ib: e.id, d }; } } } return b; }
