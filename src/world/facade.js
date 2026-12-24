@@ -1,8 +1,8 @@
 // 楼房立面：Canvas 画出 4 开间×4 层的图块，放进纹理数组；A 通道是玻璃蒙版（反光 + 夜间亮灯）
 import * as THREE from 'three';
-export const L = { OLD: 0, HIGH: 1, SHOPUP: 2, OFFICE: 3, SLAB: 4, METAL: 5, VILLAGE: 6, PUBLIC: 7, SCHOOL: 8, WOOD: 9, YINZI: 10, SHOP: 11, ROOF: 12, TILE: 13, BALC: 14, PLAIN: 15 };
-export const FH = [3, 3, 3.4, 3.7, 3, 5, 3.3, 4, 3.6, 3.3, 3.6, 3.6, 4, 4, 3, 4], BW = [3.4, 3.4, 3.8, 3, 3.6, 6, 3.8, 4.2, 4, 2.8, 5, 4.2, 4, 4, 3, 4];
-const S = 512, X2 = 2, NL = 16; export const uni = { uFac: { value: null }, uFn: { value: null }, uNight: { value: 0 } };
+export const L = { OLD: 0, HIGH: 1, SHOPUP: 2, OFFICE: 3, SLAB: 4, METAL: 5, VILLAGE: 6, PUBLIC: 7, SCHOOL: 8, WOOD: 9, YINZI: 10, SHOP: 11, ROOF: 12, TILE: 13, BALC: 14, PLAIN: 15, XXL: 16, EURO: 17 };
+export const FH = [3, 3, 3.4, 3.7, 3, 5, 3.3, 4, 3.6, 3.3, 3.6, 3.6, 4, 4, 3, 4, 3, 3.6], BW = [3.4, 3.4, 3.8, 3, 3.6, 6, 3.8, 4.2, 4, 2.8, 5, 4.2, 4, 4, 3, 4, 3.5, 3.6];
+const S = 512, X2 = 2, NL = 18; export const uni = { uFac: { value: null }, uFn: { value: null }, uNight: { value: 0 } };
 let sd = 7; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const pick = a => a[rnd() * a.length | 0];
 export function buildFacades() {
@@ -28,13 +28,15 @@ export function buildFacades() {
     [L.WOOD]() { R(0, 0, S, S, '#5b3a26'); for (let x = 0; x < S; x += 14) R(x, 0, 2, S, 'rgba(30,16,8,.45)'); cells((x, y) => { NG(x, y + 116, Q, 12, '#3b2416'); NG(x - 5, y, 10, Q, '#3f2718'); G(x + 16, y + 26, 96, 60, '#b98a4c', 235); g.strokeStyle = '#3a2114'; g.lineWidth = 3; k.strokeStyle = '#000'; k.lineWidth = 3; for (const q of [g, k]) { q.beginPath(); for (let b = 0; b <= 8; b++) { q.moveTo(x + 16 + b * 12, y + 26); q.lineTo(x + 16 + b * 12, y + 86); } for (let b = 0; b <= 5; b++) { q.moveTo(x + 16, y + 26 + b * 12); q.lineTo(x + 112, y + 26 + b * 12); } q.stroke(); } for (let b = 0; b < 11; b++) R(x + 6 + b * 11, y + 92, 4, 24, '#7a4b2c'); }); },
     [L.YINZI]() { R(0, 0, S, S, '#a7a49b'); for (let y = 0; y < S; y += 9) for (let x = (y / 9 & 1) * 12 - 12; x < S; x += 24) R(x + 1, y + 1, 22, 7, pick(['#97958d', '#a09e95', '#8c8a83', '#aaa79d'])); cells((x, y, i, j) => { if ((i + j) % 2) { NG(x + 34, y + 34, 60, 62, '#6f6a60'); G(x + 40, y + 40, 48, 50, '#a07840', 220); for (let b = 1; b < 4; b++) NG(x + 40 + b * 12, y + 40, 2, 50, '#3c2818'); } }); R(0, 0, S, 8, '#e6e2d6'); stain(.3); },
     [L.SHOP]() { cells((x, y) => { NG(x, y, Q, Q, '#8c877d'); NG(x + 2, y + 2, Q - 4, 34, '#5c564c'); if (rnd() < .22) { NG(x + 6, y + 44, Q - 12, 82, '#a9adb0'); for (let q = 0; q < 10; q++) R(x + 6, y + 44 + q * 8, Q - 12, 1.5, '#83888c'); } else { NG(x + 4, y + 40, Q - 8, 86, '#b9bab6'); G(x + 8, y + 44, 52, 80, pick(['#6b6350', '#59615f', '#75664a'])); G(x + 66, y + 44, 26, 80, '#4b5557'); G(x + 94, y + 44, 26, 80, '#4b5557'); for (let s = 0; s < 3; s++) { R(x + 8, y + 74 + s * 17, 52, 2, '#d8cfb8'); for (let q = 0; q < 8; q++) R(x + 10 + q * 6.2, y + 74 + s * 17 - 4 - rnd() * 8, 4.6, 12, pick(['#b9763a', '#93392f', '#d8d2bd', '#3f7a92', '#6d8f4a', '#d6b24a'])); } NG(x + 90, y + 80, 2, 14, '#e6e6e2'); NG(x + 95, y + 80, 2, 14, '#e6e6e2'); g.font = 'bold 9px "Microsoft YaHei"'; g.fillStyle = '#f4e6c0'; g.textAlign = 'center'; g.fillText(pick(['营业中', '欢迎光临', '新品上市', '今日特价']), x + 34, y + 57); g.fillStyle = '#c8322a'; g.fillText(pick(['推', '拉', '请进']), x + 79, y + 66); } }); },
+    [L.XXL]() { R(0, 0, S, S, '#d8c08e'); tiles('rgba(120,95,55,.16)', 32, 32); cells((x, y, i) => { if (i % 2) { NG(x + 6, y, 116, Q, '#4a3a33'); win(x + 14, y + 22, 100, 64, 3, '#e9e6de'); for (let b = 0; b < 7; b++) R(x + 14, y + 94 + b * 4.4, 100, 2, '#6d5c52'); NG(x + 6, y, 5, Q, '#e6d5ab'); NG(x + 117, y, 5, Q, '#e6d5ab'); } else { win(x + 18, y + 26, 92, 62, 2, '#efece4'); R(x + 10, y + 96, 108, 24, '#e4d0a0'); R(x + 10, y + 118, 108, 3, '#b59c68'); R(x + 10, y + 95, 108, 2, '#f2e6c4'); } R(x, y + 124, Q, 4, '#e9dbb6'); }); stain(.05); },
+    [L.EURO]() { R(0, 0, S, S, '#dccfb6'); for (let y = 0; y < S; y += 21.3) R(0, y, S, 1.4, 'rgba(120,105,80,.35)'); cells((x, y, i, j) => { NG(x + 22, y + 14, 84, 100, '#efe6d2'); G(x + 32, y + 24, 64, 82, glass()); NG(x + 62, y + 24, 4, 82, '#4a443c'); NG(x + 32, y + 50, 64, 3, '#4a443c'); R(x + 16, y + 10, 96, 6, '#f6efde'); R(x + 18, y + 112, 92, 6, '#c9bb9d'); NG(x - 5, y, 10, Q, '#e9dfc8'); if (j % 2) R(x, y + 120, Q, 8, '#f3ead6'); }); stain(.1); },
     [L.ROOF]() { R(0, 0, S, S, '#8f8c85'); noise(5000, .08); tiles('rgba(70,68,62,.5)', 128, 128); stain(.2); },
     [L.TILE]() { R(0, 0, S, S, '#4c5053'); for (let y = 0; y < S; y += 16) for (let x = 0; x < S; x += 16) { R(x, y, 10, 15, pick(['#54585b', '#5b5f61', '#4a4e51', '#606466'])); R(x + 10, y, 6, 16, '#33373a'); } },
     [L.BALC]() { cells((x, y) => { NG(x, y, Q, Q, '#cfc6b6'); G(x + 4, y + 16, Q - 8, 62, glass()); for (let b = 1; b < 4; b++) NG(x + 4 + b * 30, y + 16, 2.5, 62, '#d4d4d0'); R(x, y + 78, Q, 40, '#d9d1c2'); R(x, y + 118, Q, 10, '#a79f90'); if (rnd() < .4) for (let q = 0; q < 4; q++) R(x + 14 + q * 26, y + 38, 14, 28, pick(['#a44', '#46a', '#ddd', '#7a6'])); }); stain(.2); },
     [L.PLAIN]() { R(0, 0, S, S, '#c9c4b8'); noise(4000, .06); stain(.15); },
   };
   for (let l = 0; l < NL; l++) {
-    k.fillStyle = '#000'; k.fillRect(0, 0, S, S); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S); draw[l](); if (l < 12) noise(2600, .05);
+    k.fillStyle = '#000'; k.fillRect(0, 0, S, S); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S); draw[l](); if (l < 12 || l > 15) noise(2600, .05);
     const a = g.getImageData(0, 0, D, D).data, b = k.getImageData(0, 0, D, D).data, o = l * D * D * 4; hx.globalCompositeOperation = 'soft-light'; hx.drawImage(c, 0, 0, S, S); hx.globalCompositeOperation = 'source-over'; const ha = hx.getImageData(0, 0, S, S).data, hv = (x, y) => ha[((y & 511) * S + (x & 511)) * 4], no = l * S * S * 4; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const nx = (hv(x - 1, y) - hv(x + 1, y)) / 90, ny = (hv(x, y + 1) - hv(x, y - 1)) / 90, q = 1 / Math.hypot(nx, ny, 1), d = no + ((S - 1 - y) * S + x) * 4; nd[d] = 128 + nx * q * 127; nd[d + 1] = 128 + ny * q * 127; nd[d + 2] = 128 + q * 127; nd[d + 3] = 255; }
     for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const s = (y * D + x) * 4, d = o + ((D - 1 - y) * D + x) * 4; data[d] = a[s]; data[d + 1] = a[s + 1]; data[d + 2] = a[s + 2]; data[d + 3] = b[s]; }
   }
@@ -48,7 +50,7 @@ export function facadeMaterial(inst) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       ${inst ? 'attribute vec4 iA; attribute vec3 iS; attribute vec3 iC;' : 'attribute vec4 iA; attribute vec3 iC; attribute vec2 aUv; attribute float aY;'}
       varying vec2 vF; varying vec3 vC; varying float vY; varying float vFr; flat varying vec4 vA;
-      const float FHT[16]=float[16](${FH.map(v => v.toFixed(2))}); const float BWT[16]=float[16](${BW.map(v => v.toFixed(2))});`)
+      const float FHT[18]=float[18](${FH.map(v => v.toFixed(2))}); const float BWT[18]=float[18](${BW.map(v => v.toFixed(2))});`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vA=iA; vC=iC; vFr=0.;
       ${inst ? `if(normal.y>.4){ vA.x=iA.z; vA.w=0.; vF=position.xz*iS.xz/14.; vY=99.; if(iA.z>12.5) vF=vec2(position.x*iS.x,position.y*iS.y+position.z*iS.z)/7.; }

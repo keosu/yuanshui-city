@@ -18,7 +18,7 @@ export class Hud {
   update(dt) {
     const g = this.g, q = g.pos; this.t += dt; this.f++; if (++this.n % 2 === 0) g.map.mini(q, g.yaw); if (g.driving) $('#dash b').textContent = Math.round(Math.abs(g.car.sp) * 3.6); if (this.t < .3) return; $('#fps').textContent = Math.round(this.f / this.t) + ' fps'; this.t = this.f = 0; $('#clock').textContent = hm(g.sky.hour);
     $('#dash').style.display = g.driving ? 'grid' : 'none'; if (g.driving) $('#dash em').textContent = `${g.car.S.name} · ${VIEWS[g.rig.view]}`; $('#road').textContent = g.world.roadAt(q.x, q.z, 6, q.y + 2)?.e.r.name || '';
-    let b = null, d = 190; for (const s of [...PLACES, ...g.map.sch]) { const e = Math.hypot(s.x - q.x, s.z - q.z); if (e < (s.sch ? 110 : 190) && e < d || s.id === 'hejie' && !b && e < 480) { d = e; b = s; } } $('#place').textContent = b?.name || '常德';
+    let b = null, d = 190; for (const s of [...PLACES, ...g.map.sch]) { const e = Math.hypot(s.x - q.x, s.z - q.z) * (s.id === 'wulingge' ? .55 : 1); if (e < (s.sch ? 110 : 190) && e < d || s.id === 'hejie' && !b && e < 480) { d = e; b = s; } } $('#place').textContent = b?.name || '常德';
     const m = g.missions.near(q), c = g.car, on = !g.driving && c && Math.hypot(c.x - q.x, c.z - q.z) < c.S.L / 2 + 2.4, t = m ? ['E', `接任务：${m.name}（${m.tip}）`] : on ? ['F', `上车（${c.S.name}）`] : null, e = $('#prompt'); e.style.display = t ? 'block' : 'none'; if (t) e.innerHTML = `<kbd>${t[0]}</kbd>${t[1]}`;
     const k = g.driving ? 'd' : 'w'; if (k !== this.kk) { this.kk = k; $('#keys').innerHTML = this.hint(k === 'd' ? [['C', '视角'], ['空格', '手刹'], ['F', '下车'], ['H', '喇叭'], ['M', '地图'], ['Esc', '菜单']] : [['Shift', '奔跑'], ['空格', '跳跃'], ['V', '叫车'], ['B', '换车型'], ['M', '地图与传送'], ['Esc', '菜单']]); }
   }

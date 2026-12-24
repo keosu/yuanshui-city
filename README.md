@@ -16,7 +16,7 @@ npm run dev
 | Shift、空格 | 奔跑、跳跃（驾驶时空格为手刹） |
 | F | 上车、下车 |
 | C | 切换驾驶视角：追尾、远景、车头 |
-| V、B | 叫一辆共享车、换车型（轿车、出租车、越野车、面包车、轻卡、电动车） |
+| V、B | 叫一辆共享车、换车型（轿车、出租车、越野车、面包车、轻卡、超跑、电动车） |
 | M | 地图：搜索、导航、传送到任意地点 |
 | E、X | 接任务、放弃任务 |
 | T、H、R、Esc | 按住快进时间、喇叭、回到路上、菜单（画质、时间、车漆、音量） |
@@ -27,19 +27,21 @@ npm run dev
 - 环湖夜驰：柳叶湖边 5 个检查点
 
 ## 哪些是真的，哪些是估计的
-- 真实：路网、水系、铁路、站台、学校边界、406 栋建筑轮廓（OpenStreetMap）
+- 真实：路网、水系、铁路、站台、学校边界、406 栋建筑轮廓（OpenStreetMap）；万达广场和体育中心按真实轮廓建；沅江隧道是真实线位的水下隧道，双管单向，最深处在水面下约 19 米，禁行货车、公交、摩托车和非机动车
+- 按实景照片重建外观：常德站、市一中校门、武陵阁、诗墙、步行街、老西门、大小河街、司马楼、摩天轮、体育中心、万达广场、桃花源大桥、沅水大桥、城投新熙里和朝阳公馆
 - 程序生成：其余约 5.9 万栋楼、店铺和店名、行道树、路灯、花坛、停放的车、红绿灯位置
-- 位置为近似：武陵阁、老西门、司马楼
-- 外观或尺寸为估计：市一中校门、摩天轮、桃花源大桥的塔高和主跨、武陵阁高度、防洪纪念碑
+- 位置为近似：老西门、司马楼
+- 尺寸或布局为估计：桃花源大桥塔高、摩天轮直径、新熙里和朝阳公馆的楼层数与排布、体育中心主看台的朝向、司马楼前的亲水平台、防洪纪念碑
 - 把实景照片放进 `refs/` 可以据此调整
 
 ## 工具
 - `node tools/fetch-osm.mjs` 下载地图原始数据（有缓存，`--force` 重下）；`npm run map` 重新生成地图
-- `node tools/fetch-people.mjs` 下载人物原始模型，`node tools/build-people.mjs` 压缩成网页用的文件
-- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`perf.mjs mid` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
+- `node tools/fetch-people.mjs` 下载人物原始模型，`node tools/build-people.mjs` 换脸、压缩成网页用的文件
+- `node tools/build-car.mjs` 处理超跑模型（原文件 `CarConcept.glb` 放在 `data/raw/car/`）
+- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`perf.mjs mid` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
 
 ## 数据与素材
-地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。
+地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。超跑改自 Khronos 的 [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)（CC BY 4.0，已去除标志并简化，说明在 `public/models/LICENSE.txt`）。其余车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。
 `public/map/map.json` 由 OpenStreetMap 数据加工而来，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
 
 ## 发布

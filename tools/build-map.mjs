@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import pc from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
-import { ll, BOUND as B, PLACES } from '../src/world/places.js';
+import { ll, BOUND as B, PLACES, PITS, TUNNEL, XXL } from '../src/world/places.js';
 const raw = JSON.parse(readFileSync(new URL('../data/raw/changde.json', import.meta.url), 'utf8'));
 let seed = 20261224; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rr = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0], D = v => Math.round(v * 10);
@@ -98,7 +98,7 @@ for (const w of W.values()) {
   if (lanes && c >= 2) wd = Math.max(5.5, lanes * 3.5 + (c >= 4 ? .8 : 0));
   roads.push({ id: w.id, c, one: one ? 1 : 0, wd, br: t.bridge && t.bridge !== 'no' ? 1 : 0, tun: t.tunnel === 'yes' ? 1 : 0, layer: +t.layer || 0, name: nm(t.name), nodes: w.nodes.filter(i => N.has(i)) });
 }
-const srcCount = roads.length;
+const srcCount = roads.length; for (const r of roads) if (r.id === 1265442306 || r.id === 1265442307) r.wd = 7.5; // 隧道南口两侧辅路
 const rails = []; for (const w of W.values()) if (w.tags?.railway === 'rail') rails.push({ br: w.tags.bridge ? 1 : 0, rail: 1, wd: 4.4, c: -1, layer: +w.tags.layer || 0, nodes: w.nodes.filter(i => N.has(i)) });
 let nid = -1; // 细分长段，便于计算纵坡
 for (const r of [...roads, ...rails]) {
@@ -109,6 +109,12 @@ for (const r of [...roads, ...rails]) {
   }
   r.nodes = o;
 }
+// 沅江隧道：洞口外的引道单独拆成一段（两车道），整体标高为负
+const neg = new Map(), ramps = [], tun = roads.filter(r => TUNNEL.ids.includes(r.id)), alen = ns => { const s = [0]; for (let i = 1; i < ns.length; i++) { const a = N.get(ns[i - 1]), b = N.get(ns[i]); s.push(s.at(-1) + Math.hypot(a.x - b.x, a.z - b.z)); } return s; };
+for (const t of tun) { const s = alen(t.nodes), L = s.at(-1); t.tn = 1; t.nodes.forEach((n, i) => neg.set(n, -Math.min(TUNNEL.depth, TUNNEL.mouth + .045 * Math.min(s[i], L - s[i])))); }
+for (const t of tun) for (const n of [t.nodes[0], t.nodes.at(-1)]) { const r = roads.find(r => !r.tn && (r.nodes[0] === n || r.nodes.at(-1) === n)), rev = r.nodes.at(-1) === n, q = rev ? [...r.nodes].reverse() : r.nodes, s = alen(q); let k = s.findIndex(v => v > 140); const part = q.slice(0, k + 1), rest = q.slice(k); part.forEach((m, i) => { const y = Math.min(0, .05 * s[i] - TUNNEL.mouth); if (y < 0) neg.set(m, y); }); r.nodes = rev ? rest.reverse() : rest; const o = { ...r, wd: 7.8, tn: 2, nodes: rev ? [...part].reverse() : part }; roads.push(o); ramps.push({ p: part.map((m, i) => { const a = N.get(m); return [a.x, a.z, s[i]]; }), at: N.get(n) }); }
+const cuts = []; for (const near of [z => z < 1000, z => z > 1000]) { const [a, b] = ramps.filter(r => near(r.at.z)).map(r => { const o = []; for (let s = 0; s <= 128; s += 8) { let i = 0; while (i < r.p.length - 2 && r.p[i + 1][2] < s) i++; const [p, q] = [r.p[i], r.p[i + 1]], f = (s - p[2]) / (q[2] - p[2]), l = q[2] - p[2]; o.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, (q[0] - p[0]) / l, (q[1] - p[1]) / l]); } return o; }), off = (P, Q) => P.map((p, i) => { const nx = -p[3], nz = p[2], sd = Math.sign((p[0] - Q[i][0]) * nx + (p[1] - Q[i][1]) * nz); return [p[0] + nx * sd * 4.4, p[1] + nz * sd * 4.4]; }); cuts.push([...off(a, b), ...off(b, a).reverse()]); }
+const rectP = (q, m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const u = a * (q.hw + m), v = b * (q.hd + m); return [q.x + u * Math.cos(q.ry) + v * Math.sin(q.ry), q.z - u * Math.sin(q.ry) + v * Math.cos(q.ry)]; });
 // 立交净空：桥段与下方道路相交处要求抬高
 const H = new Map(), pin = new Set(), need = (n, h) => { if ((H.get(n) || 0) < h) H.set(n, h); };
 const segs = new Map(), key = (x, z) => Math.floor(x / 60) + ',' + Math.floor(z / 60);
@@ -138,16 +144,22 @@ for (const r of all) for (let i = 0; i + 1 < r.nodes.length; i++) { const a = N.
   while (q.length) { const [n, h] = pop(); if (done.has(n)) continue; done.add(n); for (const [o, l] of adj.get(n) || []) { const v = h - l * .05; if (v > .15 && !pin.has(o) && v > (H.get(o) || 0)) { H.set(o, v); push([o, v]); } } }
 }
 const brN = new Set(all.filter(r => r.br).flatMap(r => r.nodes)); for (const n of pin) if (!brN.has(n)) H.delete(n);
-const hy = n => H.get(n) || 0;
+{ // 常德站高架落客道：站房前标高 8 m，两端按 10% 下坡
+  const st = PLACES[0], ids = new Set([1460679020, 1460679021, 1460679022, 1460679023, 1460679024, 1460679025]), ws = roads.filter(r => ids.has(r.id)), lx = p => (p.x - st.x) * Math.cos(st.rot) - (p.z - st.z) * Math.sin(st.rot), v = new Map();
+  for (const r of ws) for (const n of r.nodes) { H.delete(n); if (r.br && Math.abs(lx(N.get(n))) < 122) v.set(n, 8); }
+  for (let k = 0; k < 90; k++) for (const r of ws) for (let i = 0; i + 1 < r.nodes.length; i++) { const [a, b] = [r.nodes[i], r.nodes[i + 1]], p = N.get(a), q = N.get(b), l = Math.hypot(p.x - q.x, p.z - q.z) * .1; for (const [c, d] of [[a, b], [b, a]]) if ((v.get(c) || 0) - l > (v.get(d) || .1)) v.set(d, v.get(c) - l); }
+  for (const [n, h] of v) H.set(n, h);
+}
+const hy = n => neg.get(n) ?? H.get(n) ?? 0;
 const deg = new Map(); for (const r of roads) r.nodes.forEach((n, i) => deg.set(n, (deg.get(n) || 0) + (i && i < r.nodes.length - 1 ? 2 : 1)));
 const maxW = new Map(); for (const r of roads) for (const n of r.nodes) maxW.set(n, Math.max(maxW.get(n) || 0, r.wd));
 const slim = r => { // 去掉近似共线的多余点
   const k = [0]; for (let i = 1; i < r.nodes.length - 1; i++) { const n = r.nodes[i]; if (n > 0 && deg.get(n) > 2) { k.push(i); continue; } const a = N.get(r.nodes[k.at(-1)]), b = N.get(n), c = N.get(r.nodes[i + 1]); const l = Math.hypot(c.x - a.x, c.z - a.z) || 1; const off = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / l; const t = Math.hypot(b.x - a.x, b.z - a.z) / l; if (off > .25 || Math.abs(hy(r.nodes[k.at(-1)]) * (1 - t) + hy(r.nodes[i + 1]) * t - hy(n)) > .06) k.push(i); } k.push(r.nodes.length - 1); return k.map(i => r.nodes[i]);
 };
 const gid = new Map(), g = n => { if (!gid.has(n)) gid.set(n, gid.size); return gid.get(n); };
-const outRoads = roads.map(r => { const s = slim(r); return { c: r.c, o: r.one, w: D(r.wd), b: r.br, n: r.name, p: s.flatMap(n => { const p = N.get(n); return [g(n), D(p.x), D(p.z), D(hy(n)), deg.get(n) > 2 ? D(maxW.get(n)) : 0]; }) }; });
+const outRoads = roads.map(r => { const s = slim(r); return { c: r.c, o: r.one, w: D(r.wd), b: r.br, ...(r.tn ? { t: r.tn } : {}), n: r.name, p: s.flatMap(n => { const p = N.get(n); return [g(n), D(p.x), D(p.z), D(hy(n)), deg.get(n) > 2 ? D(maxW.get(n)) : 0]; }) }; });
 const outRails = rails.map(r => ({ b: r.br, p: slim(r).flatMap(n => { const p = N.get(n); return [D(p.x), D(p.z), D(hy(n))]; }) }));
-for (const r of roads) for (let i = 0; i + 1 < r.nodes.length; i++) { const a = N.get(r.nodes[i]), b = N.get(r.nodes[i + 1]); stroke(a.x, a.z, b.x, b.z, r.wd / 2 + (r.c >= 3 ? 2.4 : 1), 1); }
+for (const r of roads) if (r.tn !== 1) for (let i = 0; i + 1 < r.nodes.length; i++) { const a = N.get(r.nodes[i]), b = N.get(r.nodes[i + 1]); stroke(a.x, a.z, b.x, b.z, r.wd / 2 + (r.c >= 3 ? 2.4 : 1), 1); }
 for (const r of rails) for (let i = 0; i + 1 < r.nodes.length; i++) { const a = N.get(r.nodes[i]), b = N.get(r.nodes[i + 1]); stroke(a.x, a.z, b.x, b.z, 9, 1); }
 
 // ---------- 地块 ----------
@@ -169,6 +181,10 @@ for (const w of W.values()) {
 // ---------- 保留区 ----------
 for (const p of PLACES) if (p.r) disc(p.x, p.z, p.r, 8);
 { const s = PLACES[0], c = Math.cos(s.rot), n = Math.sin(s.rot); for (let a = -140; a <= 140; a += 2) for (let b = -140; b <= 190; b += 2) { const q = gi(s.x + a * c + b * n, s.z - a * n + b * c); if (q >= 0) occ[q] |= 8; } }
+for (const c of cuts) { fillRing([c], 8); for (let i = 0; i < c.length; i++) stroke(...c[i], ...c[(i + 1) % c.length], 3, 8); }
+const cs0 = Math.cos(XXL.ry), sn0 = Math.sin(XXL.ry); fillRing([[[-6, 4], [205, 4], [205, -215], [34, -215]].map(([a, b]) => [XXL.x + a * cs0 + b * sn0, XXL.z - a * sn0 + b * cs0])], 8); // 新熙里
+fillRing([[[-1379, -512], [-1379, -1020], [-820, -1025], [-905, -520]]], 8); // 富华朝阳公馆
+fillRing([[[-1486, -1936], [-1500, -2062], [-1476, -2262], [-1340, -2262], [-1332, -2180], [-1344, -1930]]], 8); // 万达广场与南广场
 for (const id of [1317790441, 1499827816, 888547542]) fillRing([pts(W.get(id))], 8);
 { const p = pts(W.get(95773506)); for (let i = 0; i + 1 < p.length; i++) stroke(...p[i], ...p[i + 1], 21, 8); }
 // 沅水北岸：诗墙走向
@@ -219,14 +235,14 @@ function along(r, side, off, rowType) {
 const mix = (...a) => { let r = rnd(); for (const [t, p] of a) { if ((r -= p) < 0) return t; } return a[0][0]; };
 const front = c => u => u < .28 ? 6 : c >= 5 ? mix([2, .38], [3, .14 * u + .04], [7, .12], [1, .16], [0, .2]) : c === 4 ? mix([2, .5], [0, .24], [4, .12], [1, .1], [7, .04]) : mix([0, .45], [2, .35], [6, .1], [4, .1]);
 const back = u => u < .28 ? 6 : u < .5 ? mix([6, .5], [0, .5]) : mix([0, .62], [4, .16], [1, .22]);
-const rs = [...roads].filter(r => r.c >= 2 && !r.br).sort((a, b) => b.c - a.c);
+const rs = [...roads].filter(r => r.c >= 2 && !r.br && !r.tn).sort((a, b) => b.c - a.c);
 for (const r of rs) for (const sd of [1, -1]) along(r, sd, 0, front(r.c));
 for (const off of [26, 54, 84]) for (const r of rs) if (r.c >= 3) for (const sd of [1, -1]) along(r, sd, off, back);
 
 // ---------- 行道树与路灯 ----------
 const trees = [], lamps = [];
 for (const r of roads) {
-  if (r.c < 3) continue; let next = 8, acc = 0, lk = 0;
+  if (r.c < 3 || r.tn) continue; let next = 8, acc = 0, lk = 0;
   for (let i = 0; i + 1 < r.nodes.length; i++) {
     const a = N.get(r.nodes[i]), b = N.get(r.nodes[i + 1]), l = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / l, uz = (b.z - a.z) / l;
     while (next < acc + l) {
@@ -245,7 +261,8 @@ for (const r of roads) {
 for (const a of areas) if (a[0] === 'park' || a[0] === 'school') { const r = []; for (let i = 1; i < a.length; i += 2) r.push([a[i] / 10, a[i + 1] / 10]); const xs = r.map(p => p[0]), zs = r.map(p => p[1]), n = Math.min(500, Math.abs(area(r)) / (a[0] === 'park' ? 150 : 420)); for (let k = 0; k < n; k++) { const x = rr(Math.min(...xs), Math.max(...xs)), z = rr(Math.min(...zs), Math.max(...zs)); if (inRing(x, z, r) && !(at(x, z) & (a[0] === 'park' ? 7 : 23))) trees.push(D(x), D(z), rr(7, 14) | 0); } }
 
 const plats = [...W.values()].filter(w => w.tags?.railway === 'platform').map(w => pts(w).flatMap(q => [D(q[0]), D(q[1])]));
-const out = { plats, ground: tri(land), river: tri(riverU), lake: tri(lakeU), banks, roads: outRoads, names, rails: outRails, areas, blds, gen, schools: outSchools, trees, lamps, bank: bankLine.flatMap(p => [D(p[0]), D(p[1])]) };
+const landG = pc.difference(land, ...cuts.map(c => [[...c, c[0]]]), ...PITS.map(q => { const r = rectP(q); return [[...r, r[0]]]; }));
+const out = { plats, ground: tri(landG), cuts: cuts.map(c => c.flatMap(p => [D(p[0]), D(p[1])])), river: tri(riverU), lake: tri(lakeU), banks, roads: outRoads, names, rails: outRails, areas, blds, gen, schools: outSchools, trees, lamps, bank: bankLine.flatMap(p => [D(p[0]), D(p[1])]) };
 const js = JSON.stringify(out); writeFileSync(new URL('../public/map/map.json', import.meta.url), js);
 // ---------- 自检 ----------
 let bad = 0; for (let i = 0; i < gen.length; i += 8) { const x = gen[i] / 10, z = gen[i + 1] / 10, w = gen[i + 2] / 10, d = gen[i + 3] / 10, t = gen[i + 5] / 1000; for (const [a, b] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (at(x + a * w / 2 * Math.cos(t) + b * d / 2 * Math.sin(t), z - a * w / 2 * Math.sin(t) + b * d / 2 * Math.cos(t)) & 3) { bad++; break; } }

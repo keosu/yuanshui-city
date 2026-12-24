@@ -1,0 +1,6 @@
+super.bin
+Derived from "Car Concept" in KhronosGroup/glTF-Sample-Assets, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+https://creativecommons.org/licenses/by/4.0/
+Based on the public domain (CC0) model "FREE Concept Car 004" by Unity Fan.
+Changes: Khronos logos, licence plate, wipers and brake pads removed; meshes merged by material, simplified and quantized; textures replaced with flat colours; width scaled to 88%.
