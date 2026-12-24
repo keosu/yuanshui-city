@@ -20,10 +20,10 @@ export class SkySys {
     const u = this.sky.material.uniforms; u.sunPosition.value.copy(this.dir); this.sky.position.copy(focus); this.stars.position.copy(focus); this.stars.material.opacity = night * .9; this.stars.visible = night > .05; this.glow.position.copy(focus); this.glow.material.opacity = night; this.glow.visible = night > .02;
     if (night > .5) { this.sun.color.set(0x8fa6d8); this.sun.intensity = .75 * night; this.sd = new THREE.Vector3(.4, .8, .35); } else { this.sun.color.setRGB(1, lerp(.96, .68, gold), lerp(.9, .42, gold)); this.sun.intensity = 3.4 * day; this.sd = this.dir.clone(); this.sd.y = Math.max(.12, this.sd.y); }
     const q = 2.4; this.sun.target.position.set(Math.round(focus.x / q) * q, focus.y, Math.round(focus.z / q) * q); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd.normalize(), 420); this.sun.target.updateMatrixWorld();
-    this.hemi.intensity = lerp(1.15, .4, day); this.hemi.color.setRGB(lerp(.22, .75, day), lerp(.29, .83, day), lerp(.5, .92, day));
+    this.hemi.intensity = lerp(1.15, .4, day) + gold * day * .5; this.hemi.color.setRGB(lerp(.22, .75, day), lerp(.29, .83, day), lerp(.5, .92, day));
     this.scene.fog.color.setRGB(lerp(.07, lerp(.70, .78, gold), day), lerp(.068, lerp(.76, .66, gold), day), lerp(.1, lerp(.80, .56, gold), day));
-    this.r.toneMappingExposure = lerp(1.25, .4, day);
+    this.r.toneMappingExposure = lerp(1.25, .4, day) + gold * day * .12;
     if (Math.abs(h - this.last) > .25) { this.last = h; this.scene.remove(this.sky); this.envScene.add(this.sky, this.glow); this.glow.position.set(0, 0, 0); this.glow.scale.setScalar(80); const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); this.sky.scale.setScalar(90); this.rt?.dispose(); this.rt = this.pm.fromScene(this.envScene, 0, .1, 200); this.sky.scale.setScalar(9000); this.sky.position.copy(p); this.glow.position.copy(p); this.glow.scale.setScalar(8000); this.scene.add(this.sky, this.glow); this.scene.environment = this.rt.texture; }
-    this.scene.environmentIntensity = lerp(1.3, .42, day);
+    this.scene.environmentIntensity = lerp(1.3, .42, day) + gold * day * .55;
   }
 }
