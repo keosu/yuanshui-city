@@ -1,3 +1,4 @@
+import { asset } from '../asset.js';
 import * as THREE from 'three';
 import { BOUND as B, PLACES, PITS, XXL } from './places.js';
 import { buildFacades, facadeMaterial, L, FH, BW, uni } from './facade.js';
@@ -19,7 +20,7 @@ export class Grid { // 空间哈希
 export class World {
   constructor(scene, map) { this.scene = scene; this.map = map; this.col = new Grid(40); this.seg = new Grid(50); this.stops = new Grid(60); this.chunks = new Map(); this.view = 2200; this.street = new Street(this); this.extra = []; this.tiles = []; this.trees = map.trees; this.pink = []; this.clear = []; this.tick = []; }
   async build(say) {
-    const T = new THREE.TextureLoader(), tex = async (n, srgb, rep = 1) => { const t = await T.loadAsync('tex/' + n + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.setScalar(rep); return t; };
+    const T = new THREE.TextureLoader(), tex = async (n, srgb, rep = 1) => { const t = await T.loadAsync(asset('tex/' + n + '.jpg')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.setScalar(rep); return t; };
     const [ad, an, pd, gd, cd, bd, rd, rn] = await Promise.all([tex('asphalt_d', 1), tex('asphalt_n'), tex('paving_d', 1), tex('grass_d', 1), tex('concrete_d', 1), tex('brick_d', 1), tex('rooftile_d', 1), tex('rooftile_n')]);
     this.tex = { ad, an, pd, gd, cd, bd, rd, rn }; { const c = document.createElement('canvas'), i = cd.image; c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.filter = 'grayscale(.85) contrast(.55) brightness(1.25)'; g.drawImage(i, 0, 0); cd.image = c; cd.needsUpdate = true; } this.gain = {}; for (const [k, want] of [['cd', .5], ['pd', .42], ['bd', .26], ['rd', .2]]) { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(this.tex[k].image, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += ((d[i] + d[i + 1] + d[i + 2]) / 765) ** 2.2; this.gain[k] = want / (s / 1024); }
     say('绘制楼房立面'); buildFacades(); this.fac = facadeMaterial(true); this.facM = facadeMaterial(false);

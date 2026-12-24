@@ -5,13 +5,14 @@ import { PLACES, place } from './world/places.js';
 import { buildLandmarks } from './landmarks/index.js';
 import { Game } from './game/game.js';
 import { preload } from './game/vehicle.js';
+import { asset } from './asset.js';
 import './ui/style.css';
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), say = async t => { $('#loadmsg').textContent = t + '…'; $('#loading i').style.width = Math.min(96, 8 + (say.n = (say.n || 0) + 1) * 12) + '%'; await new Promise(r => setTimeout(r, 0)); };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .3, 9500);
 const QUAL = { low: [.75, 1300, 1024], mid: [1, 2000, 2048], high: [1.5, 3000, 2048] };
 async function boot() {
-  await say('读取常德地图'); const [map, clips] = await Promise.all([...['map/map.json', 'people/clips.json'].map(async u => (await fetch(u)).json()), preload()]);
+  await say('读取常德地图'); const [map, clips] = await Promise.all([...['map/map.json', 'people/clips.json'].map(async u => (await fetch(asset(u))).json()), preload()]);
   const world = new World(scene, map), sky = new SkySys(scene, renderer);
   await world.build(say); await say('修建地标'); buildLandmarks(world); await say('摆放楼房、树木和路灯'); world.finish();
   const game = new Game({ scene, camera, renderer, world, sky, clips, dom: renderer.domElement }); await say('请人物上街'); await game.cast();
