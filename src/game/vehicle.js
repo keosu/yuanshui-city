@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { carGeo, SPEC, SEAT, lightMat, glassMat, loadSuper } from './models.js';
 import { hitStatic } from './phys.js';
+import { dry } from '../world/weather.js';
 const cache = {}, E = new THREE.Euler(0, 0, 0, 'YXZ'); let trimM;
-export const vehicleGeo = (t, q = 0) => cache[t + q] ||= carGeo(t, q), trimMat = () => trimM ||= lightMat({ roughness: .24, metalness: .3 }), preload = async () => { const g = await loadSuper(); cache.super1 = g[1]; cache.super0 = g[0]; }; const RAKE = new THREE.Vector3(0, .76, -.3).normalize(), SM = new THREE.Matrix4();
+export const vehicleGeo = (t, q = 0) => cache[t + q] ||= carGeo(t, q), trimMat = () => trimM ||= dry(lightMat({ roughness: .24, metalness: .3 })), preload = async () => { const g = await loadSuper(); cache.super1 = g[1]; cache.super0 = g[0]; }; const RAKE = new THREE.Vector3(0, .76, -.3).normalize(), SM = new THREE.Matrix4();
 const SA = new THREE.Vector3(0, -.38, .92).normalize();
 // 车轮每帧最多转过辐条间距的 0.3，避免高速时看起来倒转；再快就交给模糊盘表现
 const NS = { suv: 6, truck: 8, bus: 8, scooter: 8 };
@@ -10,7 +11,7 @@ export const roll = (t, w, dt) => { const c = .3 * 6.2832 / (NS[t] || 5); return
 let blurM; const blurTex = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), G = g.createRadialGradient(128, 128, 0, 128, 128, 126); for (const [t, k] of [[0, 'rgba(120,125,130,1)'], [.2, 'rgba(120,125,130,1)'], [.24, 'rgba(74,79,84,.96)'], [.55, 'rgba(88,93,98,.86)'], [.86, 'rgba(112,118,123,.86)'], [.93, 'rgba(158,164,169,.95)'], [.98, 'rgba(120,125,130,.9)'], [1, 'rgba(60,64,68,0)']]) G.addColorStop(t, k); g.fillStyle = G; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},.05)`; g.lineWidth = 1 + i % 3; g.beginPath(); g.arc(128, 128, 30 + i * 1.35, i * 2.1, i * 2.1 + 2 + i % 4); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 export class Vehicle {
   constructor(scene, w, type, color) {
-    this.w = w; this.type = type; this.S = SPEC[type]; this.m = this.S.m; const g = vehicleGeo(type, 1), o = this.o = new THREE.Group(), tm = trimMat(); this.paint = new THREE.MeshPhysicalMaterial({ color, roughness: .34, metalness: .35, clearcoat: .9, clearcoatRoughness: .06, side: 2 });
+    this.w = w; this.type = type; this.S = SPEC[type]; this.m = this.S.m; const g = vehicleGeo(type, 1), o = this.o = new THREE.Group(), tm = trimMat(); this.paint = dry(new THREE.MeshPhysicalMaterial({ color, roughness: .34, metalness: .35, clearcoat: .9, clearcoatRoughness: .06, side: 2 }));
     this.ms = []; this.dmg = 0; for (const [q, m] of [[g.paint, this.paint], [g.trim, tm]]) { const a = new THREE.Mesh(q, m); a.castShadow = true; o.add(a); this.ms.push(a); }
     this.wh = g.wheels.map(([x, z]) => { const p = new THREE.Group(), m = new THREE.Mesh(x >= 0 ? g.wheel : g.wheelL, tm); p.position.set(x, this.S.r, z); p.add(m); m.castShadow = true; o.add(p); return p; });
     g.wheel.boundingBox || g.wheel.computeBoundingBox(); const bx = g.wheel.boundingBox.max.x; this.blur = new THREE.MeshStandardMaterial({ map: blurM ||= blurTex(), transparent: true, opacity: 0, roughness: .4, metalness: .5, depthWrite: false }); this.wh.forEach((p, i) => { const s = g.wheels[i][0] >= 0 ? 1 : -1, d = new THREE.Mesh(new THREE.CircleGeometry(this.S.r * (type === 'super' ? .74 : .67), 28).rotateY(s * Math.PI / 2), this.blur); d.position.x = s * (type === 'scooter' ? bx * .8 : bx - .008); d.visible = false; p.add(d); }); this.wv = 0;
@@ -18,10 +19,10 @@ export class Vehicle {
     scene.add(o); this.scene = scene; o.matrixAutoUpdate = true; for (const k of ['x', 'y', 'z', 'h', 'vx', 'vy', 'vz', 'om', 'st', 'sp', 'pitch', 'roll', 'hit', 'spin', 'acc', 'lat', 'pf']) this[k] = 0;
   }
   place(x, z, h, y = 0) { this.x = x; this.z = z; this.h = h; this.y = this.w.heightAt(x, z, y + 1); this.vx = this.vz = this.vy = this.om = this.pf = 0; this.sync(); }
-  update(dt, I) { // I：油门 th、转向 st、手刹 hb；空表示无人驾驶
-    const S = this.S, fx = Math.sin(this.h), fz = Math.cos(this.h), th = I ? I.th : 0, br = I ? I.hb : 1; let f = this.vx * fx + this.vz * fz, s = -this.vx * fz + this.vz * fx;
-    if (th > 0) f += (f < 0 ? 11 : S.acc * (this.dmg > 80 ? .5 : 1) * Math.max(0, 1 - f / S.vmax)) * dt * th; else if (th < 0) f += (f > .3 ? -11 : -S.acc * .55 * Math.max(0, 1 + f / 9)) * dt * -th; f -= f * (.045 + (th ? 0 : .32)) * dt; if (br) f -= Math.sign(f) * Math.min(Math.abs(f), (I ? 7 : 6) * dt);
-    const max = .62 / (1 + Math.abs(f) * .055), lim = 8.5 / Math.max(2, Math.abs(f)); this.st += ((I ? I.st : 0) * max - this.st) * Math.min(1, dt * 7); const yr = Math.max(-lim, Math.min(lim, f * Math.tan(this.st) / (S.wb * 2))) * (br && I ? 1.45 : 1); this.h += (yr + this.om) * dt; this.om *= Math.exp(-dt * 3.2); s *= Math.exp(-dt * (Math.abs(this.om) > .3 ? 2 : br && I ? 1.6 : 7.5));
+  update(dt, I) { // I：油门 th、转向 st、手刹 hb；空表示无人驾驶。gr 为路面附着力，雨雪天降低
+    const S = this.S, fx = Math.sin(this.h), fz = Math.cos(this.h), th = I ? I.th : 0, br = I ? I.hb : 1, gr = this.w.grip ?? 1; let f = this.vx * fx + this.vz * fz, s = -this.vx * fz + this.vz * fx;
+    if (th > 0) f += (f < 0 ? 11 * gr : Math.min(S.acc, 14 * gr) * (this.dmg > 80 ? .5 : 1) * Math.max(0, 1 - f / S.vmax)) * dt * th; else if (th < 0) f += (f > .3 ? -11 * gr : -S.acc * .55 * Math.max(0, 1 + f / 9)) * dt * -th; f -= f * (.045 + (th ? 0 : .32)) * dt; if (br) f -= Math.sign(f) * Math.min(Math.abs(f), (I ? 7 : 6) * dt);
+    const max = .62 / (1 + Math.abs(f) * .055), lim = 8.5 * gr / Math.max(2, Math.abs(f)); this.st += ((I ? I.st : 0) * max - this.st) * Math.min(1, dt * 7); const yr = Math.max(-lim, Math.min(lim, f * Math.tan(this.st) / (S.wb * 2))) * (br && I ? 1.45 : 1); this.h += (yr + this.om) * dt; this.om *= Math.exp(-dt * 3.2); s *= Math.exp(-dt * (Math.abs(this.om) > .3 ? 2 : br && I ? 1.6 : 7.5) * gr * gr);
     this.slip = Math.abs(s) * .9 + (I && br && Math.abs(f) > 3 ? 2.6 : 0) + (I && th < 0 && f > 9 ? 1.9 : 0) + (th > 0 && f > .2 && f < 5 && S.acc > 9 ? 2.6 : 0) + Math.min(2, Math.abs(this.om) * 1.2);
     const gx = Math.sin(this.h), gz = Math.cos(this.h), px = this.x, pz = this.z; this.vx = gx * f - gz * s; this.vz = gz * f + gx * s; this.x += this.vx * dt; this.z += this.vz * dt; this.hit = 0; if (I || Math.abs(f) + Math.abs(s) + Math.abs(this.om) > .02) this.hit = hitStatic(this.w, this, this.y);
     let y = this.w.heightAt(this.x, this.z, this.y);

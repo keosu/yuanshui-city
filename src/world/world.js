@@ -1,5 +1,6 @@
 import { asset } from '../asset.js';
 import * as THREE from 'three';
+import { dry, WX } from './weather.js';
 import { BOUND as B, PLACES, PITS, XXL } from './places.js';
 import { buildFacades, facadeMaterial, L, FH, BW, uni } from './facade.js';
 import { treeGeo, leafMat, leafDepth, Grass, uT } from './flora.js';
@@ -73,9 +74,9 @@ export class World {
     this.bk = new Grid(40); for (const b of this.map.banks) for (let i = 1; i + 3 < b.length; i += 2) { const x0 = b[i] / 10, z0 = b[i + 1] / 10, x1 = b[i + 2] / 10, z1 = b[i + 3] / 10, dx = x1 - x0, dz = z1 - z0; this.bk.add(Math.min(x0, x1) - 14, Math.min(z0, z1) - 14, Math.max(x0, x1) + 14, Math.max(z0, z1) + 14, { x0, z0, dx, dz, l2: dx * dx + dz * dz || 1, lv: b[0] }); }
     const ut = { value: 0 }; this.tick.push((dt, t) => ut.value = t);
     for (const [t, y, col] of [[this.map.river, RIVER_Y, 0x4b5a4a], [this.map.lake, LAKE_Y, 0x35524c]]) {
-      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: .1, metalness: .05, envMapIntensity: 1.5 }); mat.onBeforeCompile = s => {
+      const mat = dry(new THREE.MeshStandardMaterial({ color: col, roughness: .1, metalness: .05, envMapIntensity: 1.5 })); mat.onBeforeCompile = s => { s.uniforms.uWz = { value: WX };
         s.uniforms.uN = { value: n }; s.uniforms.uT = ut; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xz;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D uN; uniform float uT;').replace('#include <normal_fragment_maps>', `vec2 a=texture2D(uN,vW/23.+vec2(uT*.012,uT*.02)).xy*2.-1.+texture2D(uN,vW/61.-vec2(uT*.01,uT*.006)).xy*2.-1.; float ds=1./(1.+length(vViewPosition)*.004); normal=normalize((viewMatrix*vec4(a.x*.13*ds,1.,a.y*.13*ds,0.)).xyz);`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D uN; uniform float uT; uniform vec4 uWz;').replace('#include <normal_fragment_maps>', `vec2 rp=(texture2D(uN,vW/1.9+vec2(uT*.31,-uT*.23)).xy+texture2D(uN,vW/1.3-vec2(uT*.27,-uT*.35)).xy-1.)*uWz.w*2.2/(1.+length(vViewPosition)*.03); vec2 a=rp+texture2D(uN,vW/23.+vec2(uT*.012,uT*.02)).xy*2.-1.+texture2D(uN,vW/61.-vec2(uT*.01,uT*.006)).xy*2.-1.; float ds=1./(1.+length(vViewPosition)*.004); normal=normalize((viewMatrix*vec4(a.x*.13*ds,1.,a.y*.13*ds,0.)).xyz);`);
       };
       const [p, ix, ex] = this.flat(t, y); this.mesh(p, ix, mat, ex).receiveShadow = true;
     }
@@ -125,7 +126,7 @@ export class World {
         A = E;
       }
     }
-    const rm = this.roadMat = new THREE.MeshStandardMaterial({ map: this.tex.ad, normalMap: this.tex.an, roughness: .93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const rm = this.roadMat = new THREE.MeshStandardMaterial({ map: this.tex.ad, normalMap: this.tex.an, roughness: .93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); rm.defines.ROAD = '';
     rm.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; varying vec4 vR;').replace('#include <uv_vertex>', 'vR=aR; vMapUv=vNormalMapUv=position.xz/5.;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR; float ln(float d,float w){ float f=fwidth(d); return 1.-smoothstep(w-f*.5,w+f,abs(d)); }')
