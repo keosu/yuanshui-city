@@ -3,3 +3,6 @@ Music by Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 Changes: converted from MP3 to AAC (128 kbps). No other edits.
+
+masangshu.m4a: "Masang Shu'er Da Dengtai", traditional folk song of Sangzhi, Hunan (anonymous). Arrangement and synthesis made for this project (tools/folk.mjs).
+chuange.m4a: "Yuanshui Boat Song", original melody and synthesis made for this project, in the manner of Lishui boatmen's work songs.
