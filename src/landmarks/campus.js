@@ -14,7 +14,7 @@ export function campus(w) {
     if (F.length) { const a = new THREE.InstancedMesh(new THREE.BoxGeometry(6, .75, .28).translate(0, .37, 0), wm, F.length), b = new THREE.InstancedMesh(new THREE.PlaneGeometry(6, 1.6).translate(0, 1.5, 0), bm, F.length); F.forEach((f, i) => { M.compose(V.set(f[0], 0, f[1]), Q.setFromAxisAngle(U, f[2]), O); a.setMatrixAt(i, M); b.setMatrixAt(i, M); }); a.computeBoundingSphere(); b.computeBoundingSphere(); w.scene.add(a, b); w.chunk(P[0][0], P[0][1]).m.push([a, .45, 0], [b, .45, 0]); }
     if (s.track) oval(s.track[0] / 10, s.track[1] / 10, s.track[2] / 10, s.track[3] / 10, s.track[4] / 1000);
     if (!G) continue; const k = new Kit(w, G[0], G[1], G[2]);
-    if (!yz) { for (const x of [-7, 7]) k.box('stone', x, 0, 0, 1.5, 5.4, 1.5, { c: 0xd8cfc0, col: 1 }); k.box('stone', 0, 5.2, 0, 17, 1.7, 1.1, { c: 0xa8483a }); k.box('white', 9.8, 0, -2.5, 3.6, 3, 3.6, { col: 1 }); k.box('glass', 9.8, 1.1, -.68, 3, 1.2, .1); k.box('metal', -3.4, 0, 0, 6, 1.2, .3, { c: 0xc8ccd0 }); k.done(); const [x, z] = k.at(0, .58); sign(w, s.n, x, 6.05, z, G[2], Math.min(1.25, 15 / s.n.length * 1.1), { color: '#ffe9b0', glow: .8 }); }
+    if (!yz) { for (const x of [-7, 7]) k.box('stone', x, 0, 0, 1.5, 5.4, 1.5, { c: 0xd8cfc0, col: 1 }); k.box('stone', 0, 5.2, 0, 17, 1.7, 1.1, { c: 0xa8483a }); k.box('white', 9.8, 0, -2.5, 3.6, 3, 3.6, { col: 1 }); k.box('glass', 9.8, 1.1, -.68, 3, 1.2, .1); k.box('metal', -3.4, 0, 0, 6, 1.2, .3, { c: 0xc8ccd0, col: 1 }); k.done(); const [x, z] = k.at(0, .58); sign(w, s.n, x, 6.05, z, G[2], Math.min(1.25, 15 / s.n.length * 1.1), { color: '#ffe9b0', glow: .8 }); }
     else { yizhong(w, G, P); track(w); }
   }
 }

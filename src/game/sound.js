@@ -8,6 +8,7 @@ const ENG = {
   truck: { cy: 6, idle: 580, red: 2700, g: [.13, .22, .34, .5, .72, 1.14], body: [[52, 24, 1], [118, 38, .8], [300, 90, .4], [1500, 420, .16]], nz: .3, v: 1.25 },
   super: { cy: 10, idle: 1050, red: 8600, g: [.24, .38, .53, .69, .87, 1.12], body: [[120, 42, .8], [265, 60, 1], [610, 120, .7], [1450, 260, .34]], nz: .12, v: 1.15 },
   scooter: { el: 1, idle: 0, red: 6000, g: [1.12], v: .55 },
+  bicycle: { el: 1, bk: 1, idle: 0, red: 6000, g: [1.12], v: .3 },
 }; ENG.taxi = ENG.sedan;
 // 自动变速箱：升降挡阈值分开（不会在临界车速来回跳），换挡有间隔，转速平滑跟随
 export class Box {
@@ -23,7 +24,8 @@ function engineLoops(c, type) { // 三段循环：低、中、高转速
   const e = ENG[type]; if (loops[type]) return loops[type]; const sr = c.sampleRate, C = e.el ? [1200, 3600] : [e.idle * 1.35, e.red * .42, e.red * .82];
   return loops[type] = C.map(rpm => {
     const cyc = 120 / rpm, n = Math.max(8, Math.round(1.5 / cyc)), N = Math.round(n * cyc * sr), b = c.createBuffer(1, N, sr), d = b.getChannelData(0);
-    if (e.el) { for (let i = 0; i < N; i++) { const p = i / N * n * TAU; d[i] = .5 * Math.sin(p * 8) + .22 * Math.sin(p * 16 + .4) + .12 * Math.sin(p * 24) + .3 * Math.sin(p * 2) + .05 * Math.sin(p * 48); } }
+    if (e.bk) { for (let k = 0; k < n * 2; k++) for (let i = 0, o = k * N / n / 2 | 0; i < 260 && i + o < N; i++) d[i + o] += (R() * 2 - 1) * Math.exp(-i / 26) * (.7 + .3 * R()); } // 链条和飞轮的嗒嗒声
+    else if (e.el) { for (let i = 0; i < N; i++) { const p = i / N * n * TAU; d[i] = .5 * Math.sin(p * 8) + .22 * Math.sin(p * 16 + .4) + .12 * Math.sin(p * 24) + .3 * Math.sin(p * 2) + .05 * Math.sin(p * 48); } }
     else { const L = Math.min(N, sr * .1 | 0), ir = new Float32Array(L), w = 1 + rpm / e.red * .8; for (const [f, k, a] of e.body) for (let i = 0; i < L; i++) { const t = i / sr; ir[i] += a * Math.sin(TAU * f * t) * Math.exp(-k * w * t); } const A = Array.from({ length: e.cy }, () => .8 + R() * .4), F = n * e.cy; for (let i = 0; i < F; i++) { const at = Math.round((i + (R() - .5) * .05) / F * N + N) % N, g = A[i % e.cy] * (.93 + R() * .14); for (let j = 0; j < L; j++) d[(at + j) % N] += g * (ir[j] + (R() * 2 - 1) * e.nz * Math.exp(-j / sr * 170)); } }
     let q = 0, m = 0; for (let i = 0; i < N; i++) m += d[i]; m /= N; for (let i = 0; i < N; i++) { d[i] -= m; q += d[i] * d[i]; } q = .26 / Math.sqrt(q / N); for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * q * 1.25); return { b, rpm };
   });
@@ -55,9 +57,11 @@ export class Sound {
   pluck(f, v = .3, w = 0) { if (!this.c) return; this.env(this.pl[f] ||= this.mk(1.2, (d, sr, n) => { const P = Math.round(sr / f), q = Float32Array.from({ length: P }, () => R() * 2 - 1); let j = 0; for (let i = 0; i < n; i++) { const a = q[j], b = q[(j + 1) % P]; d[i] = a * (1 - i / n); q[j] = (a * .55 + b * .45) * .996; j = (j + 1) % P; } }), v, 1, w); }
   ui(k) { ({ move: () => this.pluck(880, .07), ok: () => { this.pluck(587, .2); this.pluck(880, .16, .07); }, back: () => this.pluck(440, .14) })[k]?.(); }
   chime(ok) { (ok ? [587, 740, 880, 1175] : [440, 392, 294]).forEach((f, i) => this.pluck(f, .34, i * .11)); }
-  horn(v = 1) { for (const f of this.ty === 'truck' ? [196, 247] : this.ty === 'scooter' ? [620] : [392, 494]) this.tone(f, .45, .07 * v, 'square'); }
+  horn(v = 1) { for (const f of this.ty === 'truck' ? [196, 247] : this.ty === 'bicycle' ? [2093, 2637] : this.ty === 'scooter' ? [620] : [392, 494]) this.tone(f, .45, .07 * v, 'square'); }
   // 雨声、风声、雷声；在车里时雨声变闷
   weather(r, w, car) { if (!this.c || !this.rn) return; const t = this.c.currentTime; this.rn.g.setTargetAtTime(r * (car ? .035 : .075), t, .4); this.rl.g.setTargetAtTime(r * (car ? .2 : .1), t, .4); this.wi.g.setTargetAtTime(Math.max(0, w) * .16 * (1 + .5 * Math.sin(t * .7) * Math.sin(t * .23)), t, .5); }
+  // 远处烟花炸开：闷响加一串噼啪
+  bang(k) { if (!this.c || k < .02) return; this.bn ||= this.mk(1.6, (d, sr, n) => { let a = 0; for (let i = 0; i < n; i++) { const t = i / sr; a += ((R() * 2 - 1) - a) * .09; d[i] = a * 2.6 * Math.exp(-t * 7) + (R() < .004 * Math.exp(-t * 2) ? (R() * 2 - 1) * .5 : 0) * (t > .12 ? 1 : 0); } }); this.env(this.bn, k * .5, .85 + R() * .3); }
   thunder(k) { if (!this.c || k < .02) return; this.thu ||= this.mk(4.6, (d, sr, n) => { let a = 0, b = 0; const H = Array.from({ length: 6 }, (_, i) => [i ? .1 + R() * 2.2 : 0, i ? .25 + R() * .5 : 1, 1.4 + R() * 2.5]); for (let i = 0; i < n; i++) { const t = i / sr; let e = 0; for (const [o, g, q] of H) if (t > o) e += g * Math.min(1, (t - o) * 30) * Math.exp(-(t - o) * q); a += ((R() * 2 - 1) - a) * (.02 + .1 * Math.exp(-t * 4)); b += (a - b) * .5; d[i] = Math.tanh(b * e * 9) * Math.min(1, 4.6 - t); } }); this.env(this.thu, .25 + k * .75, .75 + R() * .4); }
   splash(k) { if (!this.c) return; this.env(this.spl ||= this.mk(1.1, (d, sr, n) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const t = i / sr; a += ((R() * 2 - 1) - a) * (.12 + .3 * Math.exp(-t * 7)); b += (a - b) * .02; d[i] = (a - b) * 1.9 * Math.min(1, t * 60) * Math.exp(-t * 4.6) * (1 + .5 * Math.sin(t * 60 + Math.sin(t * 23) * 3)); } }), .05 + k * .6, 1.25 - k * .4 + R() * .2); }
   shutter() { if (!this.c) return; this.env(this.sht ||= this.mk(.22, (d, sr, n) => { for (const [at, a, k, f] of [[0, 1, 260, 2100], [.012, .5, 120, 900], [.085, .8, 240, 1700], [.1, .45, 110, 700]]) for (let i = 0, o = at * sr | 0; i + o < n; i++) { const t = i / sr; d[i + o] += a * ((R() * 2 - 1) * .6 + Math.sin(TAU * f * t) * .5) * Math.exp(-t * k); } }), .5); }
