@@ -22,7 +22,17 @@ npm run dev
 | N、J | 换电台、下一首 |
 | P | 举起相机；C 换人像或风景，滚轮变焦，空格或点击按快门 |
 | K、G | 换天气；打卡和测速任务中直接去下一个地点 |
-| T、H、R、Esc | 按住快进时间、喇叭、回到路上、菜单（任务、角色、车库、地图、电台、设置） |
+| T、H、R、Esc | 按住快进时间、喇叭（按住长鸣）、回到路上、菜单（任务、角色、车库、地图、电台、设置） |
+
+跳跃可以上花坛、台阶和路边平台；低矮的台子车也能开上去。垃圾桶、隔离墩、路牌、停放的电动车等可以被撞动，别的车被撞也会凹陷掉漆。
+
+## 手机
+- 用手机浏览器打开即可，建议横屏。左边摇杆走路或转方向，右边是油门、刹车等按钮，空白处拖动转视角，双指缩放
+- 手机默认低画质，跑不动时会自动再降一点清晰度，设置里可以改
+- 带触屏的电脑碰一下屏幕会切到触控界面，用键盘或鼠标就切回来
+
+## 安装和离线
+线上版本可以安装到桌面（PWA）：菜单“设置”里有“安装到桌面”和“下载离线包”（约 50 MB，含音乐）。打开过一次后，不含音乐的部分断网也能玩；下载离线包后全部可用。iPhone 请用 Safari 的“分享 → 添加到主屏幕”。开发模式下不启用离线缓存。
 
 ## 任务
 - 早粉快跑：老西门附近出发，送到市一中、步行街、武陵阁
@@ -31,6 +41,8 @@ npm run dev
 - 沅江游泳：从武陵阁西侧下水点出发，顺水穿过 5 道浮标再上岸。平时沿岸坡走进江里或湖里也能游
 - 网红打卡：8 处地标拍照评分，照片存进相册，可以保存到电脑
 - 定点测速：6 处真实路段，开车经过测速杆就记成绩，不接任务也算
+- 夜游紫河：在大小河街码头上画舫，沿穿紫河过 6 座桥到白马湖。可以在甲板走动、换视角、拍照，也能中途靠岸
+- 云上常德：柳叶湖边坐热气球，自动飞过司马楼、河街、体育中心、市一中，降落在武陵阁旁；也可以自己飞
 - 游泳和超速只限游戏里，现实中请勿模仿
 
 ## 地图
@@ -51,6 +63,9 @@ npm run dev
 - 市一中校园可以走进去：楼的位置和轮廓是真实数据，立面为估计；滨湖、白马湖、丁玲、屈原四个公园按公开资料重建，丁玲公园湖岸由桥和园路反推，屈原公园轮廓和各景点位置为近似
 - 按实景照片重建外观：常德站、市一中校门、武陵阁、诗墙、步行街、老西门、大小河街、司马楼、摩天轮、体育中心、万达广场、桃花源大桥、沅水大桥、城投新熙里和朝阳公馆
 - 程序生成：其余约 5.9 万栋楼（按片区统一款式：米黄翻新老楼、面砖老楼、咖红面砖高层、浅色高层等，风格接近，不对应具体楼栋）、店铺和店名、行道树、路灯、花坛、停放的车、红绿灯位置
+- 诗墙按公开资料做成沿江连续的长墙（约 2.5 公里），闸口、八个篇章石和三座楼阁的具体位置为估计，刻的是古人诗句，不是原碑
+- 沅水南岸（鼎城）的常德画墙和滨江风光带：长度、单幅尺寸按公开报道，壁画内容、球场和花堤的排布是自己设计的；阳明湖公园的湖岸是真实数据，雕像和园路为自己设计
+- 穿紫河航线沿真实河道，沿岸灯光、码头样式和热气球航线是虚构的；跨河的桥为了过船抬高到 3.6 米
 - 位置为近似：老西门、司马楼
 - 虚构：柳叶湖摩天轮边的木栈桥和烟花表演、摩天轮的灯光花样
 - 尺寸或布局为估计：桃花源大桥塔高、摩天轮直径和朝向、新熙里和朝阳公馆的楼层数与排布、体育中心主看台的朝向、司马楼前的亲水平台、防洪纪念碑
@@ -58,10 +73,12 @@ npm run dev
 
 ## 工具
 - `node tools/fetch-osm.mjs` 下载地图原始数据（有缓存，`--force` 重下）；`npm run map` 重新生成地图（会沿用现有 `map.json` 里的楼和树；重建前先用 `git show b83e5c2:public/map/map.json` 恢复旧图，否则公园的树会加两遍）
+- `node tools/bank.mjs`、`node tools/lanes.mjs` 修正江岸线、拉开双幅路的间距（`npm run map` 会自动调用）
+- `node tools/build-icons.mjs` 生成应用图标
 - `node tools/fetch-people.mjs` 下载人物原始模型，`node tools/build-people.mjs` 换脸、压缩成网页用的文件
 - `node tools/build-car.mjs` 处理超跑模型（原文件 `CarConcept.glb` 放在 `data/raw/car/`）
-- `node tools/folk.mjs` 合成两首本地民谣，再用 `node tools/build-music.mjs folk` 转成 AAC；`node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs` 拍载入图和任务图
-- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`perf.mjs mid` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
+- `node tools/folk.mjs` 合成两首本地民谣，再用 `node tools/build-music.mjs folk` 转成 AAC；`node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs [new|tour]` 拍载入图和任务图
+- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`touchtest.mjs 网址 844x390` 手机触控；`pwatest.mjs` 安装和离线（先 `npm run build`）；`perf.mjs mid` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
 
 ## 数据与素材
 地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。超跑改自 Khronos 的 [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)（CC BY 4.0，已去除标志并简化，说明在 `public/models/LICENSE.txt`）。《马桑树儿搭灯台》是湖南桑植传统民歌，配器和合成为本项目自制；《沅水船歌》为本项目原创，仿澧水船工号子。其余背景音乐由 Kevin MacLeod（[incompetech.com](https://incompetech.com)）创作，以 [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) 许可使用，已转为 AAC（曲目见 `public/music/LICENSE.txt`）。标题字体为 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng)（SIL OFL 1.1，已裁剪字符，许可见 `src/ui/OFL.txt`）。其余车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。

@@ -1,5 +1,8 @@
 // 原始 OSM → public/map/map.json。坐标一律为分米整数。
 import { readFileSync, writeFileSync } from 'node:fs';
+import { northBank } from './bank.mjs';
+import { spreadLanes } from './lanes.mjs';
+import { CANAL, CLEAR } from '../src/world/route.js';
 import pc from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
 import { ll, BOUND as B, PLACES, PITS, TUNNEL, XXL, DL_LAKE, QY, QY_POND, QY_CANAL } from '../src/world/places.js';
@@ -140,6 +143,7 @@ all.forEach((r, ri) => {
     }
   }
 });
+for (const r of all) { if (r.tun || r.tn) continue; for (let i = 0; i + 1 < r.nodes.length; i++) { const na = r.nodes[i], nb = r.nodes[i + 1], a = N.get(na), b = N.get(nb); for (let j = 0; j + 1 < CANAL.length; j++) { const [c, d] = [CANAL[j], CANAL[j + 1]]; if (Math.abs(c[0] - a.x) < 140 && Math.abs(c[1] - a.z) < 140 && cross(a, b, { x: c[0], z: c[1] }, { x: d[0], z: d[1] })) { need(na, CLEAR); need(nb, CLEAR); } } } } // 穿紫河游船从桥下过
 const adj = new Map(), link = (a, b, l) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push([b, l]); };
 for (const r of all) for (let i = 0; i + 1 < r.nodes.length; i++) { const a = N.get(r.nodes[i]), b = N.get(r.nodes[i + 1]), l = Math.hypot(a.x - b.x, a.z - b.z); link(r.nodes[i], r.nodes[i + 1], l); link(r.nodes[i + 1], r.nodes[i], l); }
 { // 按 5% 纵坡向外放坡
@@ -274,7 +278,9 @@ if (OLD) { // 旧布点中落进新水面和新公园的去掉，公园里另外
   gen.length = trees.length = lamps.length = 0; for (let i = 0; i < OLD.gen.length; i += 8) if (!inNew(OLD.gen[i] / 10, OLD.gen[i + 1] / 10)) gen.push(...OLD.gen.slice(i, i + 8)); for (let i = 0; i < OLD.trees.length; i += 3) if (!inNew(OLD.trees[i] / 10, OLD.trees[i + 1] / 10) && !(at(OLD.trees[i] / 10, OLD.trees[i + 1] / 10) & 2)) trees.push(...OLD.trees.slice(i, i + 3)); lamps.push(...OLD.lamps); outSchools.splice(0, outSchools.length, ...OLD.schools); blds.splice(0, blds.length, ...OLD.blds); names.splice(0, names.length, ...OLD.names);
 }
 { const PK = [...W.values()].filter(w => [975140517, 733467155, 975140519].includes(w.id)).map(pts); for (const [r, k] of [[QY, 6200], ...PK.map(r => [r, 0])]) { const xs = r.map(p => p[0]), zs = r.map(p => p[1]), n = k || Math.abs(area(r)) / 85; for (let i = 0; i < n; i++) { const x = rr(Math.min(...xs), Math.max(...xs)), z = rr(Math.min(...zs), Math.max(...zs)); if (inRing(x, z, r) && !(at(x, z) & 7)) trees.push(D(x), D(z), rr(8, 15) | 0); } } }
-const out = { plats, ground: tri(landG), cuts: cuts.map(c => c.flatMap(p => [D(p[0]), D(p[1])])), river: tri(riverU), lake: tri(lakeU), banks, roads: outRoads, names, rails: outRails, areas, blds, gen, schools: outSchools, trees, lamps, bank: bankLine.flatMap(p => [D(p[0]), D(p[1])]) };
+const out = { plats, ground: tri(landG), cuts: cuts.map(c => c.flatMap(p => [D(p[0]), D(p[1])])), river: tri(riverU), lake: tri(lakeU), banks, roads: outRoads, names, rails: outRails, areas, blds, gen, schools: outSchools, trees, lamps, bank: [] };
+{ const r = northBank(banks, gen); out.bank = r.bank; out.gen = r.gen; } // 诗墙用真实北岸线
+if (!OLD) spreadLanes(out); else out.roads.forEach((r, i) => { const o = OLD.roads[i]; if (o && o.p.length === r.p.length) r.p = o.p; }); // 分幅路已经挪过一次，沿用旧位置
 const js = JSON.stringify(out); writeFileSync(new URL('../public/map/map.json', import.meta.url), js);
 // ---------- 自检 ----------
 let bad = 0; for (let i = 0; i < gen.length; i += 8) { const x = gen[i] / 10, z = gen[i + 1] / 10, w = gen[i + 2] / 10, d = gen[i + 3] / 10, t = gen[i + 5] / 1000; for (const [a, b] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (at(x + a * w / 2 * Math.cos(t) + b * d / 2 * Math.sin(t), z - a * w / 2 * Math.sin(t) + b * d / 2 * Math.cos(t)) & 3) { bad++; break; } }

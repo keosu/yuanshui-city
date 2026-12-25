@@ -1,0 +1,44 @@
+// 能撞动的东西：垃圾桶、长椅、护栏、配电箱、路锥、纸箱、停放的电动车会被撞飞翻滚；路边停的汽车会被撞得滑开并留下凹痕
+import * as THREE from 'three';
+import { vehicleGeo, trimMat } from './vehicle.js';
+import { SPEC, glassMat, lightMat } from './models.js';
+import { dentable, dentAttr, withDents, addDent } from './dents.js';
+import { hitStatic, hitPair, pushOut, impulse } from './phys.js';
+import { dry } from '../world/weather.js';
+const R = Math.random, rr = (a, b) => a + (b - a) * R(), V3 = THREE.Vector3, UP = new V3(0, 1, 0), a1 = new V3(), a2 = new V3(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = new V3(1, 1, 1);
+const CAR = { p: 'sedan', q: 'suv', v: 'van' }, NO = { b: 'yz', cone: 'y', guard: 'xy', bin: 'y', cab: 'y', bench: 'x' }; // NO：不会停在哪几个方向上，撞了就得倒
+export class Smash {
+  constructor(g) { this.g = g; this.w = g.world; this.w.smash = this; this.b = []; this.c = []; }
+  mats() { return this.m ||= { paint: dentable(dry(new THREE.MeshPhysicalMaterial({ roughness: .3, metalness: .35, clearcoat: .7, clearcoatRoughness: .1, side: 2 }))), trim: dentable(dry(lightMat({ roughness: .24, metalness: .3 }))), glass: dentable(glassMat(1)) }; }
+  one(geo, mat, col, cast = true) { const m = new THREE.InstancedMesh(geo, mat, 1); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; if (col) m.setColorAt(0, col); this.g.scene.add(m); return m; }
+  // 固定物体 o 被车 a 撞上，vn 为撞击速度。返回给车的冲击大小
+  knock(o, a, h, vn) {
+    const v = o.mv, w = this.w, T = { x: o.x, z: o.z, h: Math.atan2(o.s, o.c), vx: 0, vz: 0, om: 0, m: v.m, S: { L: Math.max(.6, o.hd * 2), W: Math.max(.6, o.hw * 2) } }; w.col.remove(o); const k = v.rec.cols.indexOf(o); if (k >= 0) v.rec.cols.splice(k, 1); impulse(a, T, h, .08, .3);
+    if (CAR[v.k]) return this.shove(o, T, h, vn);
+    const P = v.park, S = v.sz, L = []; let mt; if (P) { const e = v.e, i = P.indexOf(e); if (i >= 0) P.splice(i, 1); w.street.ver++; mt = e.m; const g = vehicleGeo('scooter', 0); L.push(this.one(g.paint, w.street.paint, e.c), this.one(g.trimW, trimMat())); } else { mt = new THREE.Matrix4(); v.mesh.getMatrixAt(v.i, mt); const m = this.one(v.mesh.geometry, v.mesh.material); if (v.mesh.instanceColor) { const c = new THREE.Color(); v.mesh.getColorAt(v.i, c); m.setColorAt(0, c); } L.push(m); v.mesh.setMatrixAt(v.i, M.makeScale(0, 0, 0)); v.mesh.instanceMatrix.needsUpdate = true; }
+    const b = { k: v.k, L, rec: v.rec, hx: S[0], hy: S[1], hz: S[2], c: new V3(), q: new THREE.Quaternion(), s: new V3(), v: new V3(T.vx, Math.min(4.2, .7 + vn * .17) * (v.k === 'guard' || v.k === 'cab' ? .6 : 1), T.vz), w: new V3(), t: 0 }; mt.decompose(b.c, b.q, b.s); b.c.y += b.hy * b.s.y; const n = Math.hypot(T.vx, T.vz) || 1; b.w.set(T.vz / n, 0, -T.vx / n).multiplyScalar(Math.min(9, n / Math.max(.35, b.hy) * .55)).add(a1.set(rr(-1, 1), rr(-2.4, 2.4), rr(-1, 1))); this.b.push(b); this.draw(b); if (this.b.length > 70) this.drop(this.b.shift());
+    const y = b.c.y, F = this.g.fx; if (v.k === 'box') for (let i = 0; i < 7; i++) F.bit(b.c.x + rr(-.3, .3), y, b.c.z + rr(-.3, .3), T.vx * rr(.3, .9), rr(1, 3.5), T.vz * rr(.3, .9), '#b48a55', [rr(.08, .22), .012, rr(.08, .2)], rr(4, 8)); if (v.k === 'bin') for (let i = 0; i < 9; i++) F.bit(b.c.x + rr(-.3, .3), y + .3, b.c.z + rr(-.3, .3), T.vx * rr(.2, .8), rr(1, 4), T.vz * rr(.2, .8), ['#e8ebe6', '#d8b24a', '#4c8f6a', '#b5483c'][i % 4], [rr(.04, .14), .012, rr(.04, .12)], rr(5, 10));
+    if (a === this.g.car && this.g.driving) { this.g.snd.knock(v.k, Math.min(1, vn / 14)); this.g.rig.sh = Math.max(this.g.rig.sh, .12 + Math.min(.4, vn * .03 * Math.min(1, v.m * 9))); if (v.m > .06 && vn > 7) a.dent?.(h.px, h.pz, h.nx, h.nz, Math.min(.09, .012 + vn * .004)); } return v.m > .12 ? vn * v.m / (v.m + a.m) : 1e-3;
+  }
+  // 路边停着的汽车：换成单独的一辆，被推着滑开
+  shove(o, T, h, vn) {
+    const v = o.mv, e = v.e, t = CAR[v.k], G = vehicleGeo(t, 0), m = this.mats(), A = dentAttr(1), i = v.park.indexOf(e); if (i >= 0) v.park.splice(i, 1); this.w.street.ver++; const c = { ...T, t, S: SPEC[t], y: .16, on: true, A, rec: v.rec, dmg: 0, L: [this.one(withDents(G.paint, A), m.paint, e.c), this.one(withDents(G.trimW, A), m.trim), ...G.glass ? [Object.assign(this.one(withDents(G.glass, A), m.glass, null, false), { renderOrder: 2 })] : []] }; const f = new V3(0, 0, 1).transformDirection(e.m); c.h = Math.atan2(f.x, f.z); this.c.push(c); this.hurt(c, h.px, h.pz, -h.nx, -h.nz, vn); this.drawCar(c); if (this.c.length > 16) this.drop(this.c.shift()); return vn;
+  }
+  hurt(c, px, pz, nx, nz, v) { if (v < 1.6) return; const k = Math.min(1, (v - 1) / 15); addDent(c.A, 0, c, px, pz, nx, nz, .04 + k * .33); c.dmg = Math.min(100, c.dmg + (v - 1.5) * 2.4); }
+  draw(b) { a1.set(0, -b.hy * b.s.y, 0).applyQuaternion(b.q).add(b.c); M.compose(a1, b.q, b.s); for (const m of b.L) { m.setMatrixAt(0, M); m.instanceMatrix.needsUpdate = true; } }
+  drawCar(c) { M.compose(a1.set(c.x, c.y, c.z), q1.setFromAxisAngle(UP, c.h), ONE); for (const m of c.L) { m.setMatrixAt(0, M); m.instanceMatrix.needsUpdate = true; } }
+  drop(b) { for (const m of b.L) { this.g.scene.remove(m); m.dispose(); } }
+  // 玩家的车撞已经被撞开的车
+  bump(v) { let hit = 0; for (const c of this.c) { const h = hitPair(v, c); if (h) { const p = v.lh; if (p && h > 1.6) this.hurt(c, p.px, p.pz, -p.nx, -p.nz, h); hit = Math.max(hit, h); } } return hit; }
+  // 步行：不穿过躺在地上的东西和被撞开的车
+  block(p, r) { for (const c of this.c) pushOut(p, r, c); for (const b of this.b) { const dx = p.x - b.c.x, dz = p.z - b.c.z, d = Math.hypot(dx, dz), q = r + (b.k === 'cone' ? .12 : .32); if (d < q && d > .01 && Math.abs(b.c.y - p.y) < 1 && b.c.y + b.hy > p.y + .35) { p.x += dx / d * (q - d); p.z += dz / d * (q - d); } } }
+  update(dt, cars) {
+    const w = this.w; for (let i = this.c.length - 1; i >= 0; i--) { const c = this.c[i]; if (c.rec.dead) { this.drop(c); this.c.splice(i, 1); continue; } if (c.dmg > 40 && R() < dt * 7) this.g.fx.puff(c.x + Math.sin(c.h) * (c.S.L / 2 - .7), c.y + .9, c.z + Math.cos(c.h) * (c.S.L / 2 - .7), rr(-.2, .2), rr(.8, 1.5), rr(-.2, .2), .22, rr(1.4, 2.4), .7, .24); for (const q of cars) if (q.p && q.on) hitPair(q, c); if (Math.abs(c.vx) + Math.abs(c.vz) + Math.abs(c.om) < .03) continue; const hx = Math.sin(c.h), hz = Math.cos(c.h); let a = c.vx * hx + c.vz * hz, b = -c.vx * hz + c.vz * hx; a -= Math.sign(a) * Math.min(Math.abs(a), 5.5 * dt); b -= Math.sign(b) * Math.min(Math.abs(b), 8.5 * dt); c.h += c.om * dt; c.om *= Math.exp(-dt * 3); if (Math.abs(c.om) < .02) c.om = 0; const gx = Math.sin(c.h), gz = Math.cos(c.h); c.vx = gx * a - gz * b; c.vz = gz * a + gx * b; c.x += c.vx * dt; c.z += c.vz * dt; hitStatic(w, c, c.y); c.y += (w.heightAt(c.x, c.z, c.y) - c.y) * Math.min(1, dt * 9); this.drawCar(c); }
+    for (let i = this.b.length - 1; i >= 0; i--) {
+      const b = this.b[i]; if (b.rec.dead) { this.drop(b); this.b.splice(i, 1); continue; } const p = { x: b.c.x, z: b.c.z, y: b.c.y - .3 }; for (const v of cars) { if (!v.S || Math.abs(v.x - p.x) > 7 || Math.abs(v.z - p.z) > 7) continue; if (Math.abs((v.y || 0) - p.y) < 1.2 && pushOut(p, .28, v)) { const s = Math.hypot(v.vx, v.vz); b.c.x = p.x; b.c.z = p.z; if (s > 1) { b.off = 0; const n = Math.hypot(p.x - v.x, p.z - v.z) || 1; b.v.set(v.vx * .96 + (p.x - v.x) / n * s * .22, Math.max(b.v.y, s * .09), v.vz * .96 + (p.z - v.z) / n * s * .22); b.w.add(a1.set(v.vz, rr(-2, 2), -v.vx).multiplyScalar(.25)).clampLength(0, 9); } this.draw(b); } } if (b.off) continue;
+      const n = Math.ceil(dt / .02), d = dt / n; for (let j = 0; j < n; j++) { b.v.y -= 9.8 * d; b.c.addScaledVector(b.v, d); const L = b.w.length(); if (L > 1e-4) b.q.premultiply(q1.setFromAxisAngle(a1.copy(b.w).divideScalar(L), L * d)).normalize(); let e = 0, by = -1, ax = null; for (const [x, y, z, s] of [[1, 0, 0, b.hx * b.s.x], [0, 1, 0, b.hy * b.s.y], [0, 0, 1, b.hz * b.s.z]]) { a1.set(x, y, z).applyQuaternion(b.q); e += Math.abs(a1.y) * s; if (Math.abs(a1.y) > by && !NO[b.k]?.includes(x ? 'x' : y ? 'y' : 'z')) { by = Math.abs(a1.y); ax = a2.copy(a1).multiplyScalar(Math.sign(a1.y)); } } const g = w.heightAt(b.c.x, b.c.z, b.c.y - e + .25) + e;
+        if (b.c.y < g) { b.c.y = g; const im = -b.v.y; if (im > 0) b.v.y = im > 1.3 ? im * .26 : 0; if (im > 2 && R() < .5) this.g.snd.knock(b.k, Math.min(.3, im * .04)); const h = Math.hypot(b.v.x, b.v.z), f = Math.max(0, h - (b.k === 'cone' ? 5 : 8) * d) / (h || 1); b.v.x *= f; b.v.z *= f; b.w.multiplyScalar(Math.exp(-d * 4.5)); a1.copy(ax).cross(UP); b.w.addScaledVector(a1, d * 32); if (h < .2 && b.w.length() < .35 && by > .985) { b.q.premultiply(q1.setFromUnitVectors(ax, UP)); b.off = 1; b.v.set(0, 0, 0); b.w.set(0, 0, 0); break; } } }
+      const q = { x: b.c.x, z: b.c.z }, H = w.collide(q, .3, Math.max(0, b.c.y - .2)); if (H) { b.c.x = q.x; b.c.z = q.z; const s = b.v.x * H.nx + b.v.z * H.nz; if (s < 0) { b.v.x -= 1.4 * s * H.nx; b.v.z -= 1.4 * s * H.nz; } } if ((b.t += dt) > 14) b.off = 1; this.draw(b);
+    }
+  }
+}
