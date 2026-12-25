@@ -1,7 +1,7 @@
 import { asset } from '../asset.js';
-// 车载电台。曲目均为 Kevin MacLeod 作品（incompetech.com），CC BY 4.0，已转为 AAC
+// 车载电台。《马桑树儿搭灯台》（桑植传统民歌，自编配器）和《沅水船歌》（原创）由 tools/folk.mjs 合成；其余为 Kevin MacLeod 作品（incompetech.com），CC BY 4.0，已转为 AAC
 export const STATIONS = [
-  { name: '沅澧国风', tag: '民乐编曲，适合白天慢慢逛', list: [['shenyang', 'Shenyang'], ['guzheng', 'Guzheng City']] },
+  { name: '沅澧国风', tag: '湘西北民歌和民乐，适合白天慢慢逛', list: [['shenyang', 'Shenyang'], ['masangshu', '马桑树儿搭灯台'], ['guzheng', 'Guzheng City'], ['chuange', '沅水船歌']] },
   { name: '穿紫河夜色', tag: '慢拍电子，适合夜里看灯', list: [['ethernight', 'Ethernight Club'], ['chillwave', 'Chill Wave']] },
   { name: '环湖夜驰', tag: '合成器快歌，适合踩油门', list: [['newerwave', 'Newer Wave'], ['braindance', 'Brain Dance'], ['voltaic', 'Voltaic']] },
 ];
