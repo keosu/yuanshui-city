@@ -9,6 +9,7 @@ import { signMat, NH, NV } from './signs.js';
 import { lampGeo } from './props.js';
 import { Street } from './street.js';
 import { lightMat } from '../game/models.js';
+import { T as TOUCH } from '../ui/touch.js';
 const CH = 400, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 const hash = i => { let t = Math.imul(i + 0x6D2B79F5 ^ i >>> 15, 1 | i); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const RIVER_Y = -6.5, LAKE_Y = -1.3;
@@ -127,17 +128,25 @@ export class World {
         A = E;
       }
     }
-    const rm = this.roadMat = new THREE.MeshStandardMaterial({ map: this.tex.ad, normalMap: this.tex.an, roughness: .93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); rm.defines.ROAD = '';
+    const rm = this.roadMat = new THREE.MeshStandardMaterial({ map: this.tex.ad, normalMap: TOUCH.on ? null : this.tex.an, roughness: .93, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); rm.defines.ROAD = '';
+    // 手机显卡对“分支和循环里求导”结果不定，所以线宽用的导数全部在最前面算好；贴图坐标每块减去整 500 米，数值小、精度够；最后有保底，任何一步算坏了路面也不会变黑
     rm.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; varying vec4 vR;').replace('#include <uv_vertex>', 'vR=aR; vMapUv=vNormalMapUv=position.xz/5.;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR; float ln(float d,float w){ float f=max(fwidth(d),1e-4)*1.25; return clamp((w-d)/f+.5,0.,1.)-clamp((-w-d)/f+.5,0.,1.); } float bar(float x,float d){ float f=max(fwidth(x)*1.2,1e-4), t=fract(x), v=clamp(t/f+.5,0.,1.)-clamp((t-d)/f+.5,0.,1.)+clamp((t-1.)/f+.5,0.,1.); return mix(v,d,smoothstep(.35,.9,f)); }')
-        .replace('#include <map_fragment>', `vec3 as=texture2D(map,vMapUv).rgb*.62; as*=.8+.45*texture2D(map,vMapUv*.13).g; float one=step(50.,vR.w), k=floor(vR.w-one*100.+.5), la=floor(k/4.), fl=k-la*4., mk=0., ye=0.; float u=vR.x, hw=vR.z;
-        if(fl>.5&&fl<1.5&&hw>2.6){ float e=hw-.35; mk=max(mk,ln(abs(u)-e,.075)); float dash=bar(vR.y/9.,.42); float lw=(2.*hw-.6)/la; for(int i=1;i<8;i++){ if(float(i)>=la) break; float c=-hw+.3+lw*float(i); if(one<.5&&abs(c)<lw*.3) ye=max(ye,la>3.?max(ln(u-.14,.07),ln(u+.14,.07)):ln(u,.075)*dash); else mk=max(mk,ln(u-c,.07)*dash); } }
-        if(fl>1.5) mk=bar(u/1.1,.5)*step(abs(u),hw-.4);
-        float wear=.55+.6*texture2D(map,vMapUv*.7).r; as=mix(as,vec3(.78),mk*wear); as=mix(as,vec3(.78,.5,.08),ye*wear); diffuseColor.rgb=as;`);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; varying vec4 vR;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvR=aR;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR; bool bad(vec3 c){ uvec3 b=floatBitsToUint(c)&0x7f800000u; return b.x==0x7f800000u||b.y==0x7f800000u||b.z==0x7f800000u; } float ln(float d,float w,float f){ return clamp((w-d)/f+.5,0.,1.)-clamp((-w-d)/f+.5,0.,1.); } float bar(float x,float d,float f){ float t=fract(x), v=clamp(t/f+.5,0.,1.)-clamp((t-d)/f+.5,0.,1.)+clamp((t-1.)/f+.5,0.,1.); return mix(v,d,smoothstep(.35,.9,f)); }')
+        .replace('#include <map_fragment>', `float fu=max(fwidth(vR.x),1e-4), fs=max(fwidth(vR.y),1e-4), fl_=fu*1.25; vec3 as=max(texture2D(map,vMapUv).rgb*.98,vec3(.018)); as*=.8+.45*texture2D(map,vMapUv*.13).g; float one=step(50.,vR.w), k=floor(vR.w-one*100.+.5), la=floor(k/4.), fl=k-la*4., mk=0., ye=0.; float u=vR.x, hw=vR.z;
+        float dash=bar(vR.y/9.,.42,max(fs/9.*1.2,1e-4)), lined=step(.5,fl)*step(fl,1.5)*step(2.6,hw), lw=(2.*hw-.6)/max(la,1.), mid=la>3.?max(ln(u-.14,.07,fl_),ln(u+.14,.07,fl_)):ln(u,.075,fl_)*dash; mk=ln(abs(u)-hw+.35,.075,fl_);
+        for(int i=1;i<8;i++){ float c=-hw+.3+lw*float(i), on=step(float(i)+.5,la), my=(1.-one)*step(abs(c),lw*.3); ye=max(ye,mid*on*my); mk=max(mk,ln(u-c,.07,fl_)*dash*on*(1.-my)); }
+        mk*=lined; ye*=lined; mk=mix(mk,bar(u/1.1,.5,max(fu/1.1*1.2,1e-4))*step(abs(u),hw-.4),step(1.5,fl));
+        float wear=.55+.6*texture2D(map,vMapUv*.7).r; as=mix(as,vec3(.78),mk*wear); as=mix(as,vec3(.78,.5,.08),ye*wear); diffuseColor.rgb=as;`)
+        .replace('#include <opaque_fragment>', `vec3 low=as*(ambientLightColor
+        #if NUM_HEMI_LIGHTS > 0
+          +hemisphereLights[0].skyColor
+        #endif
+        )*RECIPROCAL_PI*.9; if(bad(outgoingLight)) outgoingLight=low*2.; outgoingLight=max(outgoingLight,low);
+        #include <opaque_fragment>`);
     };
     const sm = new THREE.MeshStandardMaterial({ map: this.paver(), roughness: .92 }), bm = new THREE.MeshStandardMaterial({ map: this.tactile(), roughness: .85, polygonOffset: true, polygonOffsetFactor: -1 }), cm = this.concMat = new THREE.MeshStandardMaterial({ map: this.tex.cd, color: new THREE.Color(.84, .83, .8).multiplyScalar(this.gain.cd), roughness: .9, side: 2 });
-    for (const t of T.values()) { const put = (m, far) => { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; this.tiles.push([m, b.min.x, b.max.x, b.min.z, b.max.z, far]); return m; }; put(this.mesh(t.p, t.i, rm, { normal: [t.n, 3], aR: [t.r, 4], uv: [t.p.filter((_, i) => i % 3 < 2), 2] }), 3200).receiveShadow = true; if (t.si.length) { const n = new Float32Array(t.sp.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; const m = put(this.mesh(t.sp, t.si, sm, { normal: [n, 3], uv: [t.su, 2] }), 1100); m.receiveShadow = true; const n2 = new Float32Array(t.bp.length); for (let i = 1; i < n2.length; i += 3) n2[i] = 1; put(this.mesh(t.bp, t.bi, bm, { normal: [n2, 3], uv: [t.bu, 2] }), 260).receiveShadow = true; } if (t.ci.length) { const m = put(this.mesh(t.cp, t.ci, cm, { uv: [t.cu, 2] }), 1800); m.receiveShadow = true; m.castShadow = true; } }
+    for (const t of T.values()) { const put = (m, far) => { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; this.tiles.push([m, b.min.x, b.max.x, b.min.z, b.max.z, far]); return m; }; put(this.mesh(t.p, t.i, rm, { normal: [t.n, 3], aR: [t.r, 4], uv: [((ox, oz) => Array.from({ length: t.p.length / 3 * 2 }, (_, i) => i % 2 ? (t.p[(i >> 1) * 3 + 2] - oz) / 5 : (t.p[(i >> 1) * 3] - ox) / 5))(Math.round(t.p[0] / 500) * 500, Math.round(t.p[2] / 500) * 500), 2] }), 3200).receiveShadow = true; if (t.si.length) { const n = new Float32Array(t.sp.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; const m = put(this.mesh(t.sp, t.si, sm, { normal: [n, 3], uv: [t.su, 2] }), 1100); m.receiveShadow = true; const n2 = new Float32Array(t.bp.length); for (let i = 1; i < n2.length; i += 3) n2[i] = 1; put(this.mesh(t.bp, t.bi, bm, { normal: [n2, 3], uv: [t.bu, 2] }), 260).receiveShadow = true; } if (t.ci.length) { const m = put(this.mesh(t.cp, t.ci, cm, { uv: [t.cu, 2] }), 1800); m.receiveShadow = true; m.castShadow = true; } }
     const ps = piers.filter(p => p[6] || !this.onRoad(p[0], p[2], .4)), pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cm, ps.length); ps.forEach(([x, y0, z, h, a, w, wet], i) => { pm.setMatrixAt(i, m4.compose(v1.set(x, y0, z), q4.setFromAxisAngle(UP, a), v2.set(w, h - y0, wet ? 3.4 : 1.6))); if (!wet) this.box(x, z, w, 1.6, a, h); }); pm.castShadow = true; pm.frustumCulled = false; this.scene.add(pm);
   }
   paver() { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#8d8880'; g.fillRect(0, 0, 512, 512); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const v = Math.random() * 16 - 8, red = (j >> 2) % 2 === 0 && (i + 8) % 4 < 1; g.fillStyle = red ? `rgb(${150 + v},${98 + v},${84 + v})` : `rgb(${172 + v},${167 + v},${157 + v})`; g.fillRect(i * 64 + (j % 2) * 32 + 1.5, j * 32 + 1.5, 61, 29); } for (let i = 0; i < 5000; i++) { const v = Math.random() * 255 | 0; g.fillStyle = `rgba(${v},${v},${v},.07)`; g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
