@@ -35,12 +35,12 @@ if(uWx.x>.002) material.specularF90*=1.-.5*uWx.x;
 `;
 export const dry = m => { m.defines = { ...m.defines, DRY: '' }; return m; };
 const T = {
-  clear: { n: '晴', cov: 0, sun: 1, amb: 1, den: .00055, tone: 1, gl: 0, rain: 0, snow: 0, wet: 0, sno: 0, cl: .4, ex: 1, env: 1, ct: .8, wind: 1, grip: 1 },
-  cloudy: { n: '多云', cov: .6, sun: .4, amb: 2, den: .00075, tone: .97, gl: 0, rain: 0, snow: 0, wet: 0, sno: 0, cl: .72, ex: 1.08, env: 1.25, ct: .7, wind: 1.4, grip: 1 },
-  rain: { n: '小雨', cov: .97, sun: .09, amb: 4.4, den: .0018, tone: .8, gl: .22, rain: .5, snow: 0, wet: 1, sno: 0, cl: .8, ex: 1.22, env: 1.45, ct: .36, wind: 1.6, grip: .8 },
-  storm: { n: '雷雨', cov: 1, sun: .03, amb: 3.6, den: .0027, tone: .56, gl: .55, rain: 1, snow: 0, wet: 1, sno: 0, cl: .9, ex: 1.25, env: 1.4, ct: .7, wind: 3.6, grip: .7 },
-  fog: { n: '大雾', cov: 1, sun: .12, amb: 4.6, den: .0125, tone: 1.02, gl: .3, rain: 0, snow: 0, wet: .3, sno: 0, cl: .5, ex: 1.12, env: 1.5, ct: .04, wind: .4, grip: .92 },
-  snow: { n: '下雪', cov: .97, sun: .15, amb: 4, den: .0034, tone: 1.03, gl: .15, rain: 0, snow: 1, wet: 0, sno: 1, cl: .7, ex: 1.14, env: 1.5, ct: .14, wind: 1.2, grip: .52 },
+  clear: { n: '晴', cov: 0, sun: 1, amb: 1, den: .00055, tone: 1, gl: 0, rain: 0, snow: 0, wet: 0, sno: 0, cl: .4, ex: 1, env: 1, ct: .8, fk: 1, wind: 1, grip: 1 },
+  cloudy: { n: '多云', cov: .6, sun: .4, amb: 2, den: .00075, tone: .97, gl: 0, rain: 0, snow: 0, wet: 0, sno: 0, cl: .72, ex: 1.08, env: 1.25, ct: .7, fk: .94, wind: 1.4, grip: 1 },
+  rain: { n: '小雨', cov: .97, sun: .09, amb: 4.4, den: .0018, tone: .8, gl: .22, rain: .5, snow: 0, wet: 1, sno: 0, cl: .8, ex: 1.22, env: 1.45, ct: .36, fk: .84, wind: 1.6, grip: .8 },
+  storm: { n: '雷雨', cov: 1, sun: .03, amb: 3.6, den: .0027, tone: .56, gl: .55, rain: 1, snow: 0, wet: 1, sno: 0, cl: .9, ex: 1.25, env: 1.4, ct: .7, fk: .8, wind: 3.6, grip: .7 },
+  fog: { n: '大雾', cov: 1, sun: .12, amb: 4.6, den: .0125, tone: 1.02, gl: .3, rain: 0, snow: 0, wet: .3, sno: 0, cl: .5, ex: 1.12, env: 1.5, ct: .04, fk: 1, wind: .4, grip: .92 },
+  snow: { n: '下雪', cov: .97, sun: .15, amb: 4, den: .0034, tone: 1.03, gl: .15, rain: 0, snow: 1, wet: 0, sno: 1, cl: .7, ex: 1.14, env: 1.5, ct: .14, fk: .96, wind: 1.2, grip: .52 },
 };
 export const KIND = [['auto', '自动'], ...Object.entries(T).map(([k, v]) => [k, v.n])];
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), VS = '#include <common>\n', FE = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -71,7 +71,7 @@ export class Weather {
     for (const q in to) if (typeof to[q] === 'number') s[q] += (to[q] - s[q]) * (off ? K : k); const rn = s.rain, up = (a, b, r) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), dt * r); WX[0] = off ? 0 : up(WX[0], Math.max(to.wet, WX[1] > .05 && !to.sno ? .8 : 0) * Math.min(1, to.rain ? .2 + rn * 2 : 1), to.wet ? .07 * this.fast + .02 : .014); WX[1] = off ? 0 : up(WX[1], to.sno, to.sno ? .035 * this.fast : .03); WX[2] = this.t % 1000; WX[3] = rn; this.w.grip = off ? 1 : s.grip; this.w.rain = off ? 0 : rn; this.w.snowy = off ? 0 : s.snow;
     const U = this.u, in_ = 1 - Math.min(1, tun * 1.6), day = 1 - this.sky.raw, L = .32 + .85 * day, c = cam.position; const wind = s.wind, vy = s.snow > rn ? -1.5 : -10.5; if (dt > 0) { this.cv.copy(c).sub(this.pc).divideScalar(Math.max(dt, .004)); if (this.cv.length() > 90) this.cv.set(0, 0, 0); this.pc.copy(c); } this.dx = -cam.matrixWorld.elements[8]; this.dz = -cam.matrixWorld.elements[10];
     U.uT.value = this.t % 600; U.uC.value.copy(c); const wx = s.snow > rn ? wind * .5 : wind * .9; U.uO.value.x += wx * dt; U.uO.value.y += vy * dt; U.uO.value.z += wx * .4 * dt; U.uD.value.set(wx, vy, wx * .4).addScaledVector(this.cv, -.55); U.uL.value.setRGB(L * .92, L * .97, L * 1.05); U.uP.value = innerHeight * .9; U.uY.value = focus.y + .02;
-    const on = in_ > .1 && !off; this.rain.visible = this.spl.visible = on && rn > .03; this.snow.visible = on && s.snow > .03; if (this.rain.visible) U.uA.value = rn; if (this.snow.visible) U.uA.value = s.snow; if (this.rain.visible && s.snow > rn) this.rain.visible = this.spl.visible = false;
+    const on = in_ > .1 && !off; this.rain.visible = on && rn > .03; this.spl.visible = this.rain.visible && !(g && (g.rig.free || g.tour.on === 'balloon' && g.tour.air.y > 2 || g.driving && g.car.alt > 2)); /* 飞在半空时脚下没有水花 */ this.snow.visible = on && s.snow > .03; if (this.rain.visible) U.uA.value = rn; if (this.snow.visible) U.uA.value = s.snow; if (this.rain.visible && s.snow > rn) this.rain.visible = this.spl.visible = false;
     // 雷电
     this.fl = Math.max(0, this.fl - dt * 4.5); this.sky.flash = this.fl * (.55 + .45 * Math.sin(this.t * 70)) * in_; if (this.bt > 0) this.bt -= dt; this.bm.visible = this.bt > 0 && in_ > .5; if (!off && this.type === 'storm' && rn > .6 && (this.bolt -= dt) < 0) { this.bolt = rr(6, 17); this.strike(c); } if (this.pend > 0 && (this.pend -= dt) <= 0) g?.snd.thunder(this.pk * in_); g?.snd.weather(off || !g.play ? 0 : rn * (.35 + .65 * in_), off || !g.play ? 0 : (wind - 1) / 3 * in_, g.driving);
   }

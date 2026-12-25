@@ -8,7 +8,7 @@ t += ''.join(s.get('n') or '' for s in json.loads(rd('public/map/map.json'))['sc
 t += ''.join(re.findall(r"name: '([^']+)'", rd('src/game/missions.js') + rd('src/game/music.js') + rd('src/game/cars.js') + rd('src/game/heroes.js') + rd('src/game/photo.js')))
 t += ''.join(re.findall(r"\['\w+', '([^']+)', '", rd('src/game/traps.js'))) + '测速打卡成功照片没有打上卡相册测速榜'
 t += '打卡点测速点任务点风格青绿夜色素色关闭'
-t += ''.join(re.findall(r"\['\w+', '([^']+)', '\w+'", rd('src/ui/touch.js'))) + '把手机横过来玩'
+t += ''.join(re.findall(r"\['\w+', '([^']+)', '\w+'", rd('src/ui/touch.js'))) + '把手机横过来玩' + ''.join(re.findall(r"\['([^']+)', '", rd('src/ui/help.js')))
 t += '开始继续游戏任务车库地图电台设置操作返回沅水之城常德完成失败新纪录已放弃超时了北点击任意处请稍候收音机关闭闲逛0123456789:' + ''.join(re.findall(r'data-brush>([^<]+)<', rd('index.html')))
 u = sorted({ord(c) for c in t if ord(c) > 32})
 o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern']; o.name_IDs = ['*']
