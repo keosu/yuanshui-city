@@ -16,12 +16,14 @@ npm run dev
 | Shift、空格 | 奔跑、跳跃（驾驶时空格为手刹） |
 | F | 上车、下车 |
 | C | 切换驾驶视角：追尾、远景、车头 |
-| V、B | 叫一辆共享车、换车型（轿车、出租车、越野车、面包车、轻卡、超跑、电动车、自行车） |
+| V、B | 叫一辆共享车、换车型（轿车、出租车、越野车、面包车、轻卡、超跑、电动车、自行车、滑板、踏浪水翼、沅芷剑） |
 | M | 地图：搜索、导航、传送到任意地点 |
 | E、X | 接任务、放弃任务 |
 | N、J | 换电台、下一首 |
 | P | 举起相机；C 换人像或风景，滚轮变焦，空格或点击按快门 |
 | K、G | 换天气；打卡和测速任务中直接去下一个地点 |
+| Shift（驾驶时） | 冲刺：漂移、腾空、做动作会攒能量 |
+| 空格、Q（沅芷剑） | 升空、下降 |
 | T、H、R、Esc | 按住快进时间、喇叭（按住长鸣）、回到路上、菜单（任务、角色、车库、地图、电台、设置） |
 
 跳跃可以上花坛、台阶和路边平台；低矮的台子车也能开上去。垃圾桶、隔离墩、路牌、停放的电动车等可以被撞动，别的车被撞也会凹陷掉漆。
@@ -33,6 +35,19 @@ npm run dev
 
 ## 安装和离线
 线上版本可以安装到桌面（PWA）：菜单“设置”里有“安装到桌面”和“下载离线包”（约 50 MB，含音乐）。打开过一次后，不含音乐的部分断网也能玩；下载离线包后全部可用。iPhone 请用 Safari 的“分享 → 添加到主屏幕”。开发模式下不启用离线缓存。
+
+## 滑板、水翼和飞剑
+- 滑板：蹬地滑行，空格翻板跳，空中左右转体，按 S 横滑
+- 踏浪水翼：没有动力，靠泵浪和压弯加速，板身会升离水面，只能在江面和湖面叫出来
+- 沅芷剑：名字取自《九歌·湘夫人》“沅有芷兮澧有兰”。御剑可以在全城上空飞，起落有法阵和花瓣
+- 自己的汽车挂“湘J-WIN888”车牌
+
+## 竞速
+四场比赛都有对手、排名、三颗星和个人最快纪录。倒计时归零的瞬间踩油门是完美起步；加速带和冲刺能量用来超车；漏门、漏环各加 2 秒；卡住会自动送回赛道，也可以按 R。
+- 大道争锋：超跑，洞庭大道、朗州路等主干道一圈，约 6.7 公里，沿途有跳台
+- 诗墙滑行：滑板，诗墙下的沿江步道，约 1.5 公里
+- 沅江踏浪：水翼，在江面绕浮标门，约 2.2 公里
+- 御剑穿云：沅芷剑，从武陵阁前江面起飞，穿桥过楼，飞到体育中心，约 7.2 公里
 
 ## 任务
 - 早粉快跑：老西门附近出发，送到市一中、步行街、武陵阁
@@ -77,8 +92,8 @@ npm run dev
 - `node tools/build-icons.mjs` 生成应用图标
 - `node tools/fetch-people.mjs` 下载人物原始模型，`node tools/build-people.mjs` 换脸、压缩成网页用的文件
 - `node tools/build-car.mjs` 处理超跑模型（原文件 `CarConcept.glb` 放在 `data/raw/car/`）
-- `node tools/folk.mjs` 合成两首本地民谣，再用 `node tools/build-music.mjs folk` 转成 AAC；`node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs [new|tour]` 拍载入图和任务图
-- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`touchtest.mjs 网址 844x390` 手机触控；`pwatest.mjs` 安装和离线（先 `npm run build`）；`perf.mjs mid` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
+- `node tools/folk.mjs` 合成两首本地民谣，再用 `node tools/build-music.mjs folk` 转成 AAC；`node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs [new|tour|race]` 拍载入图和任务图
+- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`racetest.mjs` 竞速和新载具；`ground.mjs 0/2` 查脚底和地面是否对得上；`touchtest.mjs 网址 844x390` 手机触控；`pwatest.mjs` 安装和离线（先 `npm run build`）；`perf.mjs mid [race]` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
 
 ## 数据与素材
 地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。超跑改自 Khronos 的 [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)（CC BY 4.0，已去除标志并简化，说明在 `public/models/LICENSE.txt`）。《马桑树儿搭灯台》是湖南桑植传统民歌，配器和合成为本项目自制；《沅水船歌》为本项目原创，仿澧水船工号子。其余背景音乐由 Kevin MacLeod（[incompetech.com](https://incompetech.com)）创作，以 [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) 许可使用，已转为 AAC（曲目见 `public/music/LICENSE.txt`）。标题字体为 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng)（SIL OFL 1.1，已裁剪字符，许可见 `src/ui/OFL.txt`）。其余车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。

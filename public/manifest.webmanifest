@@ -3,9 +3,9 @@
   "lang": "zh-CN", "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape",
   "background_color": "#071418", "theme_color": "#071418", "categories": ["games", "travel"],
   "icons": [
-    { "src": "ui/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "ui/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "ui/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "ui/icon2-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ui/icon2-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ui/icon2-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [{ "src": "ui/key.jpg", "sizes": "1920x1080", "type": "image/jpeg", "form_factor": "wide", "label": "常德城景" }]
 }

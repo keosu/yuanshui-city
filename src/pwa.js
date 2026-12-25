@@ -1,7 +1,7 @@
 // 安装到桌面和离线游玩。缓存由 public/sw.js 负责；这里管注册、清理旧文件、下载离线包
 /* global __MB__ */
 import { V, asset } from './asset.js';
-const CACHE = 'yuanshui', ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, abs = u => new URL(u, location.href.split(/[?#]/)[0]).href, files = () => Object.keys(V).filter(f => !/^sw\.js|webmanifest$|^ui\/(icon|key)/.test(f));
+const CACHE = 'yuanshui', ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, abs = u => new URL(u, location.href.split(/[?#]/)[0]).href, files = () => Object.keys(V).filter(f => !/^sw\.js|webmanifest$|^ui\/(icon2?|key)/.test(f));
 // sw 可以离线；ask 浏览器给了安装机会；own 已经是安装后的窗口；off 离线包进度 0–1；mb 大小
 export const app = { sw: false, ask: null, own: matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone === true, off: 0, mb: __MB__, cb: null };
 const tell = () => app.cb?.();
