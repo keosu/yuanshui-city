@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { px as lpx } from '../world/lean.js';
 let MATS = null; const lerp = (a, b, t) => a + (b - a) * t;
 export function mats(world) {
   if (MATS) return MATS; const S = o => new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, ...o }), t = world.tex, G = k => new THREE.Color().setScalar(world.gain[k] * 1.3);
@@ -53,6 +54,7 @@ export class Kit {
   done(far) { const { x, z, ry, y } = this.o; for (const [k, a] of this.p) { const m = new THREE.Mesh(mergeGeometries(a), MATS[k]); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; m.castShadow = k !== 'clear'; this.w.scene.add(m); m.updateMatrixWorld(); m.matrixAutoUpdate = false; if (far !== 0) { const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), f = far || (s.y > 30 ? 3400 : s.y > 14 ? 1900 : 950); this.w.tiles.push([m, b.min.x, b.max.x, b.min.z, b.max.z, k === 'petal' || k === 'clear' ? Math.min(f, 700) : f]); } } this.p.clear(); return this; }
 }
 export function textTex(text, { color = '#fff', bg = null, px = 128, vert = false, font = 'STKaiti,KaiTi,"Microsoft YaHei",serif', pad = .2, weight = 'bold' } = {}) {
+  px = lpx(px);
   const c = document.createElement('canvas'), g = c.getContext('2d'), rows = vert ? text.split('\n').reverse() : [text], f = `${weight} ${px}px ${font}`; g.font = f; const w = vert ? rows.length * px * 1.25 : g.measureText(text).width, h = vert ? Math.max(...rows.map(r => r.length)) * px * 1.12 : px * 1.15; c.width = Math.ceil(w + px * pad * 2); c.height = Math.ceil(h + px * pad * 2); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); } g.font = f; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (vert) rows.forEach((r, i) => [...r].forEach((ch, j) => g.fillText(ch, px * pad + (i + .5) * px * 1.25, px * pad + (j + .5) * px * 1.12))); else g.fillText(text, c.width / 2, c.height / 2 + px * .04);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.asp = c.width / c.height; return t;

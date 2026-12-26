@@ -1,8 +1,9 @@
 // 楼房立面：Canvas 画出 4 开间×4 层的图块，放进纹理数组；A 通道是玻璃蒙版（反光 + 夜间亮灯）
 import * as THREE from 'three';
+import { lean } from './lean.js';
 export const L = { OLD: 0, HIGH: 1, SHOPUP: 2, OFFICE: 3, SLAB: 4, METAL: 5, VILLAGE: 6, PUBLIC: 7, SCHOOL: 8, WOOD: 9, YINZI: 10, SHOP: 11, ROOF: 12, TILE: 13, BALC: 14, PLAIN: 15, XXL: 16, EURO: 17, OLDP: 18, HIGHM: 19, HIGHB: 20 };
 export const FH = [3, 3, 3.4, 3.7, 3, 5, 3.3, 4, 3.6, 3.3, 3.6, 3.6, 4, 4, 3, 4, 3, 3.6, 3, 3, 3], BW = [3.4, 3.4, 3.8, 3, 3.6, 6, 3.8, 4.2, 4, 2.8, 5, 4.2, 4, 4, 3, 4, 3.5, 3.6, 3.4, 3.7, 3.5];
-const S = 512, X2 = 2, NL = 21; export const uni = { uFac: { value: null }, uFn: { value: null }, uNight: { value: 0 } };
+const S = 512, X2 = lean ? 1 : 2, NL = 21; export const uni = { uFac: { value: null }, uFn: { value: null }, uNight: { value: 0 } };
 let sd = 7; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const pick = a => a[rnd() * a.length | 0];
 export function buildFacades() {
@@ -46,7 +47,7 @@ export function buildFacades() {
     const a = g.getImageData(0, 0, D, D).data, b = k.getImageData(0, 0, D, D).data, o = l * D * D * 4; hx.globalCompositeOperation = 'soft-light'; hx.drawImage(c, 0, 0, S, S); hx.globalCompositeOperation = 'source-over'; const ha = hx.getImageData(0, 0, S, S).data, hv = (x, y) => ha[((y & 511) * S + (x & 511)) * 4], no = l * S * S * 4; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const nx = (hv(x - 1, y) - hv(x + 1, y)) / 90, ny = (hv(x, y + 1) - hv(x, y - 1)) / 90, q = 1 / Math.hypot(nx, ny, 1), d = no + ((S - 1 - y) * S + x) * 4; nd[d] = 128 + nx * q * 127; nd[d + 1] = 128 + ny * q * 127; nd[d + 2] = 128 + q * 127; nd[d + 3] = 255; }
     for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const s = (y * D + x) * 4, d = o + ((D - 1 - y) * D + x) * 4; data[d] = a[s]; data[d + 1] = a[s + 1]; data[d + 2] = a[s + 2]; data[d + 3] = b[s]; }
   }
-  for (const [u, d, s] of [['uFac', data, D], ['uFn', nd, S]]) { const t = new THREE.DataArrayTexture(d, s, s, NL); t.format = THREE.RGBAFormat; if (u === 'uFac') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = u === 'uFac' ? 8 : 2; t.needsUpdate = true; uni[u].value = t; }
+  for (const [u, d, s] of [['uFac', data, D], ['uFn', nd, S]]) { const t = new THREE.DataArrayTexture(d, s, s, NL); t.format = THREE.RGBAFormat; if (u === 'uFac') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = u === 'uFac' ? 8 : 2; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; uni[u].value = t; }
 }
 // 实例属性 iA: 墙面图层, 随机种子, 屋顶图层, 是否有底商；iS: 尺寸；iC: 颜色
 export function facadeMaterial(inst) {

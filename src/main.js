@@ -8,6 +8,7 @@ import { Game } from './game/game.js';
 import { preload } from './game/vehicle.js';
 import { asset } from './asset.js';
 import { T, TIPS as TOUCH } from './ui/touch.js';
+import { release } from './world/lean.js';
 import { pwa, tidy } from './pwa.js';
 import './ui/style.css';
 import './ui/pages.css';
@@ -24,8 +25,8 @@ pwa(); const TIPS = T.on ? TOUCH : ['按 M 打开地图，点任何地方都能�
 async function boot() {
   await say('读取常德地图'); const [map, clips] = await Promise.all([...['map/map.json', 'people/clips.json'].map(async u => (await fetch(asset(u))).json()), preload()]);
   const world = new World(scene, map), sky = new SkySys(scene, renderer); world.eye = camera;
-  await world.build(say); await say('修建地标'); buildLandmarks(world); await say('摆放楼房、树木和路灯'); world.finish();
-  const weather = new Weather(scene, sky, world), game = new Game({ scene, camera, renderer, world, sky, weather, clips, dom: renderer.domElement }); await say('请人物上街'); await game.cast();
+  await world.build(say); await say('修建地标'); release(renderer, scene); buildLandmarks(world); release(renderer, scene); await say('摆放楼房、树木和路灯'); world.finish(); release(renderer, scene);
+  const weather = new Weather(scene, sky, world), game = new Game({ scene, camera, renderer, world, sky, weather, clips, dom: renderer.domElement }); await say('请人物上街'); await game.cast(); release(renderer, scene);
   // 手机屏幕小而密，按总像素数定清晰度；跑不动时再自动降一点
   let res = 1; const ratio = q => T.on ? Math.min(devicePixelRatio, Math.sqrt({ low: .62, mid: 1, high: 1.7 }[q] * 1e6 / (innerWidth * innerHeight))) * res : Math.min(devicePixelRatio, QUAL[q][0]);
   const setQ = q => { const [, v, s] = QUAL[q]; res = 1; renderer.setPixelRatio(ratio(q)); world.view = v; if (sky.sun.shadow.mapSize.x !== s) { sky.sun.shadow.mapSize.set(s, s); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); localStorage.q = q; game.quality = q; };
@@ -33,7 +34,7 @@ async function boot() {
   if (Q.has('h')) sky.hour = +Q.get('h'); if (Q.has('at')) game.teleport(Q.get('at')); if (Q.has('cam')) { const [x, y, z, tx, ty, tz] = Q.get('cam').split(',').map(Number); game.rig.free = [new THREE.Vector3(x, y, z), new THREE.Vector3(tx, ty, tz)]; }
   let last = performance.now(), t = 0; const frame = raw => { if (game.garage.on) { const a = WX[0], b = WX[1]; WX[0] = WX[1] = 0; game.garage.render(raw); WX[0] = a; WX[1] = b; return; } let dt = raw; if (game.slow > 0) { game.slow -= raw; dt *= game.slow > .12 ? .3 : 1 - game.slow / .12 * .7; } t += dt; if (world.show) world.show.hour = sky.hour; for (const f of world.tick) f(dt, t, sky.night); if (game.title.on) game.title.update(dt); else game.update(dt, t); const tun = world.tunK?.(camera.position) || 0; weather.update(dt, camera, game.focus, tun, game.title.on, game); sky.update(dt, game.focus, game.title.on ? 0 : game.timeSpeed, tun); for (const o of [sky.sky, sky.dome, sky.stars]) o.position.copy(camera.position); { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; world.camX = camera.position.x; world.camZ = camera.position.z; world.camDir = [-e[8] / l, -e[10] / l]; } world.update(camera.position, sky.night, game.warp); game.warp = 0; renderer.render(scene, camera); game.photo.after(renderer.domElement); };
   if (Q.has('wx')) weather.set(Q.get('wx'), true); window.G = { game, world, sky, weather, renderer, camera, scene, PLACES, place, frame, THREE };
-  if (Q.has('auto')) game.start(); else { game.title.start(); game.hud.title(); } frame(.016); $('#loading i').style.width = '100%'; $('#loading').classList.add('done');
+  if (Q.has('auto')) game.start(); else { game.title.start(); game.hud.title(); } frame(.016); release(renderer, scene); $('#loading i').style.width = '100%'; $('#loading').classList.add('done');
   tidy(); let fn = 0, ft = 0; if (!Q.has('manual')) renderer.setAnimationLoop(n => { const raw = (n - last) / 1000, dt = Math.min(.05, raw); last = n; if (T.on && game.play && raw < .3) { ft += raw; if (++fn === 100) { if (ft > 3.7 && res > .64) { res *= .88; renderer.setPixelRatio(ratio(game.quality)); } fn = ft = 0; } } if (dt > 0) frame(dt); });
 }
 boot().catch(e => { console.error(e); $('#loadmsg').textContent = '加载失败：' + e.message; });

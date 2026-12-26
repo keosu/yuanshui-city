@@ -32,8 +32,10 @@ function engineLoops(c, type) { // 三段循环：低、中、高转速
 }
 export class Sound {
   constructor() { this.c = null; this.vol = +(localStorage.vol ?? .8); this.box = new Box(); this.pl = {}; }
-  on() {
-    if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } const c = this.c = new AudioContext(), cp = c.createDynamicsCompressor(), M = this.M = c.createGain(); cp.threshold.value = -14; cp.ratio.value = 5; M.gain.value = this.vol; M.connect(cp).connect(c.destination);
+  // 声音起不来也不能挡住游戏
+  on() { try { this.boot(); } catch (e) { this.c = null; console.warn('声音没有启用', e.message); } }
+  boot() {
+    if (this.c) { if (this.c.state !== 'running') this.c.resume().catch(() => {}); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(), cp = c.createDynamicsCompressor(), M = this.M = c.createGain(); cp.threshold.value = -14; cp.ratio.value = 5; M.gain.value = this.vol; M.connect(cp).connect(c.destination);
     const b = this.buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; const noise = (ty, f, q) => { const n = c.createBufferSource(), x = c.createBiquadFilter(), g = c.createGain(); n.buffer = b; n.loop = true; x.type = ty; x.frequency.value = f; x.Q.value = q; g.gain.value = 0; n.connect(x).connect(g).connect(M); n.start(0, R() * 2); return { g: g.gain, f: x.frequency }; };
     this.rn = noise('highpass', 3200, .3); this.rl = noise('lowpass', 620, .3); this.wi = noise('bandpass', 380, .8); this.wind = noise('lowpass', 420, .3); this.road = noise('lowpass', 140, .6); this.tyre = noise('bandpass', 1150, 7); this.tyre2 = noise('bandpass', 1720, 9); this.scr = noise('bandpass', 2600, 1.4); this.brn = noise('lowpass', 760, .4); this.bh = noise('lowpass', 150, 1.4); this.lap = noise('bandpass', 560, .7); this.wtr = noise('bandpass', 1500, .5); this.wind.g.value = .01;
     this.ef = c.createBiquadFilter(); this.ef.type = 'lowpass'; this.ef.frequency.value = 600; this.eg = c.createGain(); this.eg.gain.value = 0; this.ef.connect(this.eg).connect(M); this.metal = [0, 1, 2].map(() => this.mkMetal()); this.glass = this.mkGlass(); document.addEventListener('visibilitychange', () => document.hidden ? c.suspend() : c.resume());
