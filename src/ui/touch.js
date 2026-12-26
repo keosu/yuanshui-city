@@ -6,7 +6,7 @@ import { app } from '../pwa.js';
 export const T = { on: coarse }; if (coarse) document.documentElement.classList.add('touch');
 // 每种状态的按钮：[键, 名称, 位置, 按法]。按法 t 为开关，其余按住有效
 const SET = {
-  walk: [['Space', '跳', 'a'], ['KeyV', '叫车', 'b'], ['KeyB', '换车', 'c'], ['KeyP', '拍照', 'd']],
+  walk: [['Space', '跳', 'a'], ['KeyV', '选车', 'b'], ['KeyP', '拍照', 'c']],
   drive: [['KeyW', '油门', 'gas'], ['KeyS', '刹车', 'brk'], ['Space', '手刹', 'hb'], ['KeyF', '下车', 'r1'], ['KeyC', '视角', 'r2'], ['KeyH', '喇叭', 'r3'], ['ShiftLeft', '冲刺', 'bo'], ['KeyR', '脱困', 'r4']],
   skate: [['Space', '跳', 'gas'], ['KeyS', '横滑', 'brk'], ['ShiftLeft', '冲刺', 'bo hb'], ['KeyF', '下板', 'r1'], ['KeyC', '视角', 'r2'], ['KeyR', '脱困', 'r4']],
   foil: [['Space', '跳', 'gas'], ['KeyS', '减速', 'brk'], ['ShiftLeft', '冲刺', 'bo hb'], ['KeyF', '下水', 'r1'], ['KeyC', '视角', 'r2']],
@@ -17,14 +17,14 @@ const SET = {
   photo: [['Enter', '快门', 'a'], ['KeyC', '换向', 'b'], ['KeyP', '收起', 'd']],
 };
 // 提示里的按键说法换成触控说法
-const RE = [['C 切换视角 · 空格 手刹', '左边转方向，右边踩油门'], ['停车后按 F 下车，再按 V 换一辆', '停车后点“下车”，再点“叫车”换一辆'], [/C 换视角，F 靠岸下船\nWASD 在甲板走动，按住 Shift 快进/, '左边摇杆在甲板走动，点“快进”开快一点'], [/C 换视角，P 拍照，按住 Shift 快进\nWASD 自己飞，空格 上升，Q 下降，G 回到航线/, '推摇杆自己飞，点“航线”回到自动飞行'], ['按住 Shift 加速', '摇杆推到底加速'], [/按住 Q 降下去再下/, '按住“下降”，落地再下'], ['按 G 回到航线', '点“航线”回去'], [/按住 Q 落下去再收剑/, '按住“下降”，落地再收剑'], ['再按 V', '再点“叫车”'], ['按 N 重新打开', '在电台里重新打开']];
+const RE = [['C 切换视角 · 空格 手刹', '左边转方向，右边踩油门'], ['按 V 换一辆', '点右上角“换车”换一辆'], [/C 换视角，F 靠岸下船\nWASD 在甲板走动，按住 Shift 快进/, '左边摇杆在甲板走动，点“快进”开快一点'], [/C 换视角，P 拍照，按住 Shift 快进\nWASD 自己飞，空格 上升，Q 下降，G 回到航线/, '推摇杆自己飞，点“航线”回到自动飞行'], ['按住 Shift 加速', '摇杆推到底加速'], [/按住 Q 降下去再下/, '按住“下降”，落地再下'], ['按 G 回到航线', '点“航线”回去'], [/按住 Q 落下去再收剑/, '按住“下降”，落地再收剑'], ['按 N 重新打开', '在电台里重新打开']];
 export const say = t => T.on && t ? RE.reduce((s, [a, b]) => s.replace(a, b), t) : t;
 export const TIPS = ['左边摇杆推到底就会跑起来。', '在画面空白处拖动，可以转视角。', '双指捏合，可以拉远拉近镜头。', '点左上角的小地图，可以打开大地图传送。', '开车时左边转方向，右边踩油门。', '车卡住了，会出现“脱困”按钮。', '设置里可以把游戏安装到桌面，离线也能玩。'];
 export class Touch {
   constructor(g) {
-    this.g = g; g.joy = { x: 0, y: 0, run: 0 }; this.held = new Map(); this.stuck = 0; const o = this.el = document.createElement('div'); o.id = 'touch'; o.innerHTML = '<div id="stick"><i><s></s></i></div><div id="pad"></div><div id="bar"><button data-b="radio">电台</button><button data-b="map">地图</button><button data-b="menu">菜单</button></div>'; $('#hud').after(o); this.pad = o.querySelector('#pad'); this.stick(o.querySelector('#stick')); this.look(g.dom);
+    this.g = g; g.joy = { x: 0, y: 0, run: 0 }; this.held = new Map(); this.stuck = 0; const o = this.el = document.createElement('div'); o.id = 'touch'; o.innerHTML = '<div id="stick"><i><s></s></i></div><div id="pad"></div><div id="bar"><button data-b="ride">换车</button><button data-b="radio">电台</button><button data-b="map">地图</button><button data-b="menu">菜单</button></div>'; $('#hud').after(o); this.pad = o.querySelector('#pad'); this.stick(o.querySelector('#stick')); this.look(g.dom);
     this.pad.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* 合成事件没有真实指针 */ } this.down(b, e.pointerId); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) this.pad.addEventListener(n, e => this.up(e.pointerId));
-    o.querySelector('#bar').addEventListener('click', e => { const b = e.target.dataset.b; if (b === 'menu') g.photo.on ? g.photo.stop() : g.hud.menu(true); if (b === 'map') g.key('KeyM'); if (b === 'radio') g.music.station(); if (b) this.clear(); });
+    o.querySelector('#bar').addEventListener('click', e => { const b = e.target.dataset.b; if (b === 'menu') g.photo.on ? g.photo.stop() : g.hud.menu(true); if (b === 'map') g.key('KeyM'); if (b === 'radio') g.music.station(); if (b === 'ride') { this.clear(); g.key('KeyV'); return; } if (b) this.clear(); });
     $('#radar').addEventListener('click', () => { if (T.on) { this.clear(); g.key('KeyM'); } }); $('#prompt').addEventListener('click', () => T.on && g.key($('#prompt kbd')?.textContent === 'E' ? 'KeyE' : 'KeyF')); $('#mission').addEventListener('click', e => { const k = e.target.dataset.k; if (k) g.key(k); });
     // 有触屏的电脑：碰屏幕就切到触控，用键盘鼠标就切回来
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.set(true); else if (!coarse && e.pointerType === 'mouse') this.set(false); }, true); addEventListener('keydown', e => { if (e.isTrusted && !coarse && !/INPUT/.test(e.target.tagName)) this.set(false); }, true); addEventListener('contextmenu', e => T.on && e.preventDefault()); addEventListener('blur', () => this.clear());

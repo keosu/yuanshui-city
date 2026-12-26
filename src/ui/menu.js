@@ -11,10 +11,9 @@ import { KIND } from '../world/weather.js';
 import { asset } from '../asset.js';
 import { say } from './touch.js';
 import { Help } from './help.js';
+import { WORD } from './ride.js';
 import { app, install, offline } from '../pwa.js';
 const top = S => S.bd ? S.vmax : S.acc / (S.acc / S.vmax + .045), $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], COLORS = ['#8c1526', '#b01018', '#c56a2c', '#e8c25a', '#1f6f5c', '#33526b', '#1b3f8f', '#e9eaeb', '#8d9399', '#17191c'], hm = h => `${String(h | 0).padStart(2, '0')}:${String(h % 1 * 60 | 0).padStart(2, '0')}`;
-// 车库里每辆车的一句话
-const WORD = { sedan: '满街都是它，哪里都停得下', taxi: '去高铁站接客就开它', suv: '底盘高，路边台子直接上', van: '方头方脑，街坊拉货都用它', truck: '装得多，转弯要早点减速', super: '上了大桥再踩到底', scooter: '小巷子里比谁都快', bicycle: '慢慢骑，街景看得最清楚', skate: '翻板、横滑，攒满就冲', foil: '离开水面，就只剩风声', sword: '沅有芷兮，踏剑看全城' };
 export const stars = n => `<span class="st" title="${n} 星">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 export class Menu {
   constructor(g) {

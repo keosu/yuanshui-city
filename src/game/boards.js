@@ -123,4 +123,9 @@ export class Board {
 }
 // 冲刺：漂移、跳跃、泵浪会攒能量，按住 Shift 用掉；free 为加速带送的一小段
 export function surge(v, dt, want) { v.free = Math.max(0, (v.free || 0) - dt); v.en ??= .5; if (want && v.en <= .01) v.dry = 1; if (!want || v.en > .2) v.dry = 0; const on = want && !v.dry || v.free > 0; if (on && !v.free) v.en = Math.max(0, v.en - dt * .27); else v.en = Math.min(1, v.en + dt * (.022 + (v.gain ?? (v.slip > 1.5 && Math.abs(v.sp) > 6 ? Math.min(.2, v.slip * .05) : 0)))); v.bo = (v.bo || 0) + ((on ? 1 : 0) - (v.bo || 0)) * Math.min(1, dt * (on ? 7 : 3)); if (v.bo < .002) v.bo = 0; }
-export const make = (scene, w, t, c, live, lv = 1) => { if (SPEC[t].bd) return new Board(scene, w, t, c, live); const v = new Vehicle(scene, w, t, c, lv); if (live) { v.jet = new Jet(scene, v); v.glow = (dt, g) => v.jet.update(dt, g.camera.position); const r = v.remove; v.remove = () => { v.jet.remove(); r.call(v); }; } return v; };
+// 单车的光带：前后轮圈各拖一道，越快越长，白天很淡
+function trail(scene, v) {
+  const L = [[-.46, .62, '#54e8ff', '#2a6cff'], [.6, .5, '#9ff4ff', '#7a5cff']].map(([z, life, a, b]) => Object.assign(new Ribbon(scene, { n: 48, w: .05, life, k: .5, core: .5, c0: a, c1: b }), { z })), jet = v.glow, rm = v.remove;
+  v.glow = (dt, g, ride) => { jet(dt, g, ride); const s = Math.max(0, Math.min(1, (Math.abs(v.sp) - 3.5) / 6)) * (.12 + .88 * (g.sky.night || 0)), a = Math.sin(v.h), b = Math.cos(v.h); for (const r of L) { if (s > .02) r.push(v.x + a * r.z, v.y + (r.z < 0 ? .1 : .64), v.z + b * r.z, s); r.update(dt, g.camera.position); } }; v.remove = () => { for (const r of L) r.remove(); rm(); };
+}
+export const make = (scene, w, t, c, live, lv = 1) => { if (SPEC[t].bd) return new Board(scene, w, t, c, live); const v = new Vehicle(scene, w, t, c, lv); if (live) { v.jet = new Jet(scene, v); v.glow = (dt, g) => v.jet.update(dt, g.camera.position); const r = v.remove; v.remove = () => { v.jet.remove(); r.call(v); }; if (t === 'bicycle') trail(scene, v); } return v; };

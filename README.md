@@ -16,7 +16,7 @@ npm run dev
 | Shift、空格 | 奔跑、跳跃（驾驶时空格为手刹） |
 | F | 上车、下车 |
 | C | 切换驾驶视角：追尾、远景、车头 |
-| V、B | 叫一辆共享车、换车型（轿车、出租车、越野车、面包车、轻卡、超跑、电动车、自行车、滑板、踏浪水翼、沅芷剑） |
+| V | 打开选车条，只列当前位置能用的：路边有汽车，操场和步道上有两轮车、滑板，靠水才有水翼。滚轮挑选、数字键直选，再按 V 确定；开着车按 V 原地换 |
 | M | 地图：搜索、导航、传送到任意地点 |
 | E、X | 接任务、放弃任务 |
 | N、J | 换电台、下一首 |
@@ -37,7 +37,8 @@ npm run dev
 ## 安装和离线
 线上版本可以安装到桌面（PWA）：菜单“设置”里有“安装到桌面”和“下载离线包”（约 50 MB，含音乐）。打开过一次后，不含音乐的部分断网也能玩；下载离线包后全部可用。iPhone 请用 Safari 的“分享 → 添加到主屏幕”。开发模式下不启用离线缓存。
 
-## 滑板、水翼和飞剑
+## 单车、滑板、水翼和飞剑
+- 流光单车：气动车架、五刀轮、皮带传动，车架和轮圈有灯带，夜里骑快了会拖出光带
 - 滑板：蹬地滑行，空格翻板跳，空中左右转体，按 S 横滑
 - 踏浪水翼：没有动力，靠泵浪和压弯加速，板身会升离水面，只能在江面和湖面叫出来
 - 沅芷剑：名字取自《九歌·湘夫人》“沅有芷兮澧有兰”。御剑可以在全城上空飞，起落有法阵和花瓣
@@ -46,18 +47,18 @@ npm run dev
 ## 竞速
 四场比赛都有对手、排名、三颗星和个人最快纪录。倒计时归零的瞬间踩油门是完美起步；加速带和冲刺能量用来超车；漏门、漏环各加 2 秒；卡住会自动送回赛道，也可以按 R。
 - 大道争锋：超跑，洞庭大道、朗州路等主干道一圈，约 6.7 公里，沿途有跳台
-- 诗墙滑行：滑板，诗墙下的沿江步道，约 1.5 公里
-- 沅江踏浪：水翼，在江面绕浮标门，约 2.2 公里
+- 脚下生风：滑板，诗墙下的沿江步道，约 1.5 公里
+- 凌波飞渡：水翼，在沅江江面绕浮标门，约 2.2 公里
 - 御剑穿云：沅芷剑，从武陵阁前江面起飞，穿桥过楼，飞到体育中心，约 7.2 公里
 
 ## 任务
 - 早粉快跑：老西门附近出发，送到市一中、步行街、武陵阁
 - 高铁接站：常德站附近出发，按时间和平稳度计分
 - 环湖夜驰：柳叶湖边 5 个检查点
-- 沅江游泳：从武陵阁西侧下水点出发，顺水穿过 5 道浮标再上岸。平时沿岸坡走进江里或湖里也能游
+- 中流击水：在沅江游泳，从武陵阁西侧下水点出发，顺水穿过 5 道浮标再上岸。平时沿岸坡走进江里或湖里也能游
 - 网红打卡：8 处地标拍照评分，照片存进相册，可以保存到电脑
 - 定点测速：6 处真实路段，开车经过测速杆就记成绩，不接任务也算
-- 夜游紫河：在大小河街码头上画舫，沿穿紫河过 6 座桥到白马湖。可以在甲板走动、换视角、拍照，也能中途靠岸
+- 夜游穿紫河：在大小河街码头上画舫，沿穿紫河过 6 座桥到白马湖。可以在甲板走动、换视角、拍照，也能中途靠岸
 - 云上常德：柳叶湖边坐热气球，自动飞过司马楼、河街、体育中心、市一中，降落在武陵阁旁；也可以自己飞
 - 游泳和超速只限游戏里，现实中请勿模仿
 
@@ -76,7 +77,8 @@ npm run dev
 
 ## 哪些是真的，哪些是估计的
 - 真实：路网、水系、铁路、站台、学校边界、406 栋建筑轮廓（OpenStreetMap）；万达广场和体育中心按真实轮廓建；沅江隧道是真实线位的水下隧道，双管单向，最深处在水面下约 19 米，禁行货车、公交、摩托车和非机动车
-- 市一中校园可以走进去：楼、球场、田径场和池塘按卫星图定位，校门、体育馆、百年讲堂、食堂、图书馆、校史馆、历史文化长廊、大将亭、看台、弹壳钟楼、百年同窗、励志亭、飞机、古井照照片建模。照片没拍到的侧面和背面、弹壳钟楼和景石的位置、长廊展板和楹联的文字是估计或自拟
+- 市一中校园可以走进去：楼、球场、田径场和池塘按卫星图定位，校门、体育馆、百年讲堂、食堂、图书馆、校史馆、历史文化长廊、大将亭、看台、弹壳钟楼、百年同窗、励志亭、飞机、古井照照片建模。照片没拍到的侧面和背面、弹壳钟楼和景石的位置、长廊展板的文字是估计或自拟
+- 大将亭纪念粟裕，两副楹联和匾额照照片抄录：外联“守本衷辭帥位國朝無雙士，論宏略數奇勳大將第一人”，内联“憂民安民福民德參日月，救國建國強國功震乾坤”。三块铜浮雕和立像按照片的构图重做，细节是自己画的；底座的生平原文看不清，用的是自拟的两句简介；匾额落款只刻了年份，没有刻看不清的人名。文华堂的楹联只刻了照片里看得见的部分
 - 滨湖、白马湖、丁玲、屈原四个公园按公开资料重建，丁玲公园湖岸由桥和园路反推，屈原公园轮廓和各景点位置为近似
 - 按实景照片重建外观：常德站、市一中校门、武陵阁、诗墙、步行街、老西门、大小河街、司马楼、摩天轮、体育中心、万达广场、桃花源大桥、沅水大桥、城投新熙里和朝阳公馆
 - 程序生成：其余约 5.9 万栋楼（按片区统一款式：米黄翻新老楼、面砖老楼、咖红面砖高层、浅色高层等，风格接近，不对应具体楼栋）、店铺和店名、行道树、路灯、花坛、停放的车、红绿灯位置
@@ -89,13 +91,14 @@ npm run dev
 - 把实景照片放进 `refs/` 可以据此调整
 
 ## 工具
+接手开发先看 [`agent.md`](agent.md)。
 - `node tools/fetch-osm.mjs` 下载地图原始数据（有缓存，`--force` 重下）；`npm run map` 重新生成地图（会沿用现有 `map.json` 里的楼和树；重建前先用 `git show b83e5c2:public/map/map.json` 恢复旧图，否则公园的树会加两遍）
 - `node tools/bank.mjs`、`node tools/lanes.mjs` 修正江岸线、拉开双幅路的间距（`npm run map` 会自动调用）
 - `node tools/build-icons.mjs` 生成应用图标
 - `node tools/fetch-people.mjs` 下载人物原始模型，`node tools/build-people.mjs` 换脸、压缩成网页用的文件
 - `node tools/build-car.mjs` 处理超跑模型（原文件 `CarConcept.glb` 放在 `data/raw/car/`）
-- `node tools/folk.mjs` 合成两首本地民谣，再用 `node tools/build-music.mjs folk` 转成 AAC；`node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs [new|tour|race]` 拍载入图和任务图
-- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`racetest.mjs` 竞速和新载具；`ground.mjs 0/2` 查脚底和地面是否对得上；`touchtest.mjs 网址 844x390` 手机触控；`pwatest.mjs` 安装和离线（先 `npm run build`）；`perf.mjs mid [race]` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
+- `node tools/folk.mjs` 合成两首本地民谣，再用 `node tools/build-music.mjs folk` 转成 AAC；`node tools/build-music.mjs` 把 `data/raw/music/mp3/` 的曲子转成 AAC；`python -I tools/build-font.py` 生成毛笔字体子集；`node tools/build-art.mjs [new|tour|race|card]` 拍载入图、任务图和车辆缩略图
+- 以下都需要先 `npm run dev`：`node tools/shot.mjs "名称=at=station&h=15"` 截图；`views.mjs` 固定机位连拍；`playtest.mjs base|noodle|taxi|lake|tunnel` 玩法；`crash.mjs a|b` 碰撞和交通；`uitest.mjs` 界面；`racetest.mjs` 竞速和新载具；`ground.mjs 0/2` 查脚底和地面是否对得上；`touchtest.mjs 网址 844x390` 手机触控；`pwatest.mjs` 安装和离线（先 `npm run build`）；`perf.mjs mid [race]` 帧率；`calls.mjs`、`abtest.mjs` 性能分析
 
 ## 数据与素材
 地图数据 © OpenStreetMap contributors（ODbL）。材质贴图来自 Poly Haven（CC0）。人物模型和动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)（MIT，许可文件在 `public/people/LICENSE.txt`）。超跑改自 Khronos 的 [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)（CC BY 4.0，已去除标志并简化，说明在 `public/models/LICENSE.txt`）。《马桑树儿搭灯台》是湖南桑植传统民歌，配器和合成为本项目自制；《沅水船歌》为本项目原创，仿澧水船工号子。其余背景音乐由 Kevin MacLeod（[incompetech.com](https://incompetech.com)）创作，以 [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) 许可使用，已转为 AAC（曲目见 `public/music/LICENSE.txt`）。标题字体为 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng)（SIL OFL 1.1，已裁剪字符，许可见 `src/ui/OFL.txt`）。其余车辆、楼房、植物、店招和音效均由代码生成；店名是虚构的通用名称，车辆不对应任何真实品牌。

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { px as lpx } from '../world/lean.js';
 let MATS = null; const lerp = (a, b, t) => a + (b - a) * t;
@@ -17,7 +18,7 @@ export const archHole = (x, y, w, h, rise = w / 2, n = 14) => { const p = [V(x -
 export class Kit {
   constructor(world, x, z, ry = 0, y = 0) { this.w = world; this.o = { x, z, ry, y }; this.p = new Map(); mats(world); }
   geo(mat, g, c = 0xffffff) {
-    if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, n = P.count, C = new Float32Array(n * 3), U = new Float32Array(n * 2), k = new THREE.Color(c), s = 1 / (UVS[mat] || 4);
+    if (g.index) g = g.toNonIndexed(); if (mat === 'bronze') g = toCreasedNormals(g, .85); else g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, n = P.count, C = new Float32Array(n * 3), U = new Float32Array(n * 2), k = new THREE.Color(c), s = 1 / (UVS[mat] || 4);
     for (let i = 0; i < n; i++) { C[i * 3] = k.r; C[i * 3 + 1] = k.g; C[i * 3 + 2] = k.b; const a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), d = Math.abs(N.getZ(i)); if (b > a && b > d) { U[i * 2] = P.getX(i) * s; U[i * 2 + 1] = P.getZ(i) * s; } else { U[i * 2] = (a > d ? P.getZ(i) : P.getX(i)) * s; U[i * 2 + 1] = P.getY(i) * s; } }
     const o = new THREE.BufferGeometry(); o.setAttribute('position', P); o.setAttribute('normal', N); o.setAttribute('color', new THREE.BufferAttribute(C, 3)); o.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (!this.p.has(mat)) this.p.set(mat, []); this.p.get(mat).push(o); return this;
   }
